@@ -68,8 +68,8 @@ const errors = {
     retryable: false,
   }),
   invalidSession: (): ApiError => ({
-    code: "UNAUTHENTICATED",
-    message: "Your sign-in could not be verified. Please sign in again.",
+    code: "UNKNOWN",
+    message: "Your sign-in session could not be verified. Please sign in again.",
     retryable: false,
   }),
   unknown: (): ApiError => ({
@@ -234,7 +234,15 @@ export class AuthSessionService {
     ]);
 
     if (!profile || profile.authUserId !== identity.userId) {
-      return { ok: false, error: errors.invalidSession() };
+      return {
+        ok: false,
+        error: {
+          code: "UNAVAILABLE",
+          message:
+            "Your password was accepted, but your preDrive profile could not be loaded. Ask your school administrator to complete your account setup.",
+          retryable: false,
+        },
+      };
     }
 
     const memberships = membershipRows
