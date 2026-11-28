@@ -117,8 +117,20 @@ function mapSupabaseError(error: SupabaseErrorLike): AuthPortError {
     return new AuthPortError("NETWORK", "Check your connection and try again.", true);
   }
 
-  if (error.status === 400 || error.status === 401 || error.status === 403) {
-    return new AuthPortError("UNAUTHENTICATED", "Authentication could not be completed.");
+  if (error.status === 401) {
+    return new AuthPortError("UNAUTHENTICATED", "The authenticated session is no longer valid.");
+  }
+
+  if (error.status === 403 || error.code === "42501") {
+    return new AuthPortError("UNAVAILABLE", "Your account was authenticated, but school access could not be completed. Contact your school administrator.");
+  }
+
+  if (error.code === "23503") {
+    return new AuthPortError("UNAVAILABLE", "Your account was authenticated, but its preDrive profile is not fully provisioned. Contact your school administrator.");
+  }
+
+  if (error.status === 400) {
+    return new AuthPortError("VALIDATION", "The authentication request could not be completed.");
   }
 
   if (error.status !== undefined && error.status >= 500) {
@@ -223,7 +235,12 @@ export class SupabaseAuthPort implements AuthPort {
       email: input.email.trim().toLowerCase(),
       password: input.password,
     });
-    assertNoError(error);
+    if (error) {
+      if (error.status === 400 || error.status === 401 || error.status === 403) {
+        throw new AuthPortError("UNAUTHENTICATED", "Your email or password could not be verified.");
+      }
+      throw mapSupabaseError(error);
+    }
 
     if (!data.user || !data.session || data.user.id !== data.session.user.id) {
       throw new AuthPortError("UNAUTHENTICATED", "The sign-in response did not contain a valid session.");
