@@ -62,10 +62,8 @@ export default function GuardianHomeScreen() {
   const connectionMessage =
     connectivity.status === "online"
       ? "Connected to preDrive services"
-      : connectivity.status === "offline"
-        ? "No network connection detected"
-        : connectivity.status === "service_unavailable"
-          ? "preDrive services are responding with an error"
+      : connectivity.status === "service_unavailable"
+        ? "preDrive services could not be reached"
           : connectivity.status === "not_configured"
             ? "Secure school connection is not configured"
             : "Checking connection";
@@ -85,8 +83,7 @@ export default function GuardianHomeScreen() {
           styles.connection,
           connectivity.status === "online"
             ? styles.connectionOnline
-            : connectivity.status === "offline" ||
-                connectivity.status === "service_unavailable"
+            : connectivity.status === "service_unavailable"
               ? styles.connectionWarning
               : styles.connectionNeutral,
         ]}
@@ -99,8 +96,7 @@ export default function GuardianHomeScreen() {
               styles.connectionDot,
               connectivity.status === "online"
                 ? styles.dotOnline
-                : connectivity.status === "offline" ||
-                    connectivity.status === "service_unavailable"
+                : connectivity.status === "service_unavailable"
                   ? styles.dotWarning
                   : styles.dotNeutral,
             ]}
