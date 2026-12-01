@@ -172,7 +172,7 @@ export default function GuardianHomeScreen() {
           <GuardianLiveJourneyPanel
             trip={activeTrip}
             route={activeRoute}
-            connectivity={connectivity.status === "online" ? "online" : "reconnecting"}
+            connectivity={connectivity.status === "online" ? "online" : connectivity.status === "service_unavailable" ? "service_unavailable" : "reconnecting"}
             arrivalRadius={1000}
           />
         )}
