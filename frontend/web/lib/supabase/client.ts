@@ -87,13 +87,18 @@ export function getSupabaseBrowserClient(): SupabaseClient {
             const nextOptions = { ...options };
             delete nextOptions.maxAge;
             delete nextOptions.expires;
+            const removing = value === "";
 
             document.cookie = serializeCookieHeader(name, value, {
               ...nextOptions,
               path: "/",
               sameSite: "lax",
               secure: window.location.protocol === "https:",
-              ...(persistent ? { maxAge: PERSISTENT_SESSION_SECONDS } : {}),
+              ...(removing
+                ? { maxAge: 0 }
+                : persistent
+                  ? { maxAge: PERSISTENT_SESSION_SECONDS }
+                  : {}),
             });
           }
         },
