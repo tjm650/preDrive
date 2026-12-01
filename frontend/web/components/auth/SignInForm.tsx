@@ -25,7 +25,7 @@ export function SignInForm({
     const next = {
       email: !normalized
         ? copy.requiredEmail
-        : !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)
           ? copy.invalidEmail
           : undefined,
       password: password ? undefined : copy.requiredPassword,
