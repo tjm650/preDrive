@@ -4,6 +4,7 @@ import type { AuthCopy } from "./auth-copy";
 import { Button } from "../ui/Button";
 import { TextField } from "../ui/TextField";
 import { getWebApi } from "../../lib/api";
+import { setWebSessionPersistence } from "../../lib/supabase/client";
 
 export function SignInForm({
   copy,
@@ -15,6 +16,7 @@ export function SignInForm({
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [keepSignedIn, setKeepSignedIn] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -25,11 +27,11 @@ export function SignInForm({
     const next = {
       email: !normalized
         ? copy.requiredEmail
-        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)
+        : !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)
           ? copy.invalidEmail
           : undefined,
       password: password ? undefined : copy.requiredPassword,
-    }; 
+    };
     setErrors(next);
     setMessage("");
     if (next.email || next.password || loading) return;
@@ -40,6 +42,10 @@ export function SignInForm({
 
     setLoading(true);
     try {
+      // Configure the cookie lifetime before Supabase creates or writes its
+      // session. Tokens remain in HttpOnly-inaccessible SSR cookies, never
+      // localStorage; unchecked means browser-session cookies.
+      setWebSessionPersistence(keepSignedIn);
       const api = getWebApi();
       const result = await api.auth.signIn({ email: normalized, password });
       if (!result.ok) {
@@ -55,12 +61,21 @@ export function SignInForm({
         : undefined;
 
       if (membership?.role !== "school_admin") {
+        setWebSessionPersistence(false);
         await api.auth.signOut();
-        setMessage("This account uses the preDrive mobile app. Contact your school if you need dashboard access.");
+        setMessage(
+          "This account uses the preDrive mobile app. Contact your school if you need dashboard access.",
+        );
         return;
       }
 
-      await router.replace("/admin");
+      const requestedPath =
+        typeof router.query.next === "string" &&
+        router.query.next.startsWith("/") &&
+        !router.query.next.startsWith("//")
+          ? router.query.next
+          : "/admin";
+      await router.replace(requestedPath);
     } catch {
       setMessage(copy.authenticationUnavailable);
     } finally {
@@ -99,20 +114,46 @@ export function SignInForm({
           placeholder={copy.passwordPlaceholder}
           error={errors.password}
         />
-        <a href="/forgot-password" className="min-h-11 justify-self-end pt-3 text-sm font-semibold text-ink underline">
+        <a
+          href="/forgot-password"
+          className="min-h-11 justify-self-end pt-3 text-sm font-semibold text-ink underline"
+        >
           {copy.forgotPassword}
         </a>
+      </div>
+      <div className="rounded-xl border border-line bg-canvas/60 p-3">
+        <label className="flex min-h-11 cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            name="keepSignedIn"
+            checked={keepSignedIn}
+            onChange={(event) => setKeepSignedIn(event.target.checked)}
+            className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-line accent-[#F5B301] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563A8]"
+          />
+          <span className="grid gap-1">
+            <span className="text-sm font-semibold text-ink">{copy.keepMeSignedIn}</span>
+            <span className="text-xs leading-5 text-ink/65">
+              {copy.keepMeSignedInDescription}
+            </span>
+          </span>
+        </label>
       </div>
       <Button type="submit" fullWidth loading={loading} disabled={serviceUnavailable}>
         {copy.signInAction}
       </Button>
       {message ? (
-        <p role="alert" className="rounded-lg border border-warning bg-[#FFF8E8] p-3 text-sm leading-5 text-ink">
+        <p
+          role="alert"
+          className="rounded-lg border border-warning bg-[#FFF8E8] p-3 text-sm leading-5 text-ink"
+        >
           {message}
         </p>
       ) : null}
       {serviceUnavailable ? (
-        <p role="status" className="rounded-lg border border-warning bg-[#FFF8E8] p-3 text-sm leading-5 text-ink">
+        <p
+          role="status"
+          className="rounded-lg border border-warning bg-[#FFF8E8] p-3 text-sm leading-5 text-ink"
+        >
           {copy.authenticationUnavailable}
         </p>
       ) : null}
