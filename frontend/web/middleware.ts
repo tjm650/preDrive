@@ -5,13 +5,15 @@ const SESSION_MODE_COOKIE = "predrive-session-mode";
 const PERSISTENT_SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const isHome = pathname === "/";
+  const isSignIn = pathname === "/signin";
+  const isAdminRoute = pathname.startsWith("/admin");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
 
   if (!url || !key) {
-    // Fail closed for protected pages. The sign-in page remains available so
-    // configuration problems can be diagnosed without exposing the dashboard.
-    if (request.nextUrl.pathname.startsWith("/admin")) {
+    if (isAdminRoute) {
       return NextResponse.redirect(new URL("/signin?auth=unavailable", request.url));
     }
     return NextResponse.next();
@@ -54,15 +56,54 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // getUser() verifies the JWT with Supabase Auth; do not authorize from a
-  // client-controlled cookie or from an unverified getSession() payload.
+  // Ask Supabase Auth to verify and refresh the session before routing.
   const {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
+  const authenticatedUser = authError ? null : user;
 
-  if (request.nextUrl.pathname.startsWith("/admin")) {
-    if (authError || !user) {
+  // A returning school administrator who opens the site root or sign-in URL
+  // should go straight to the dashboard. No client-side flash or manual sign-in.
+  if (isHome || isSignIn) {
+    if (authenticatedUser) {
+      const { data: memberships, error: membershipError } = await supabase
+        .from("school_memberships")
+        .select("role,active")
+        .eq("user_id", authenticatedUser.id)
+        .eq("active", true);
+
+      const isSchoolAdmin =
+        !membershipError &&
+        (memberships ?? []).some(
+          (membership) =>
+            membership.role === "school_admin" && membership.active === true,
+        );
+
+      if (isSchoolAdmin) {
+        const dashboard = new URL("/admin", request.url);
+        const redirect = NextResponse.redirect(dashboard);
+        response.cookies.getAll().forEach((cookie) => {
+          redirect.cookies.set(cookie);
+        });
+        return redirect;
+      }
+    }
+
+    if (isHome) {
+      const signIn = new URL("/signin", request.url);
+      const redirect = NextResponse.redirect(signIn);
+      response.cookies.getAll().forEach((cookie) => {
+        redirect.cookies.set(cookie);
+      });
+      return redirect;
+    }
+
+    return response;
+  }
+
+  if (isAdminRoute) {
+    if (!authenticatedUser) {
       const signInUrl = request.nextUrl.clone();
       signInUrl.pathname = "/signin";
       signInUrl.search = "";
@@ -80,7 +121,7 @@ export async function middleware(request: NextRequest) {
     const { data: memberships, error: membershipError } = await supabase
       .from("school_memberships")
       .select("role,active")
-      .eq("user_id", user.id)
+      .eq("user_id", authenticatedUser.id)
       .eq("active", true);
 
     const isSchoolAdmin =
@@ -103,5 +144,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/signin"],
+  matcher: ["/", "/admin/:path*", "/signin"],
 };
