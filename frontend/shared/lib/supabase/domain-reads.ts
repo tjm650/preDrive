@@ -28,7 +28,7 @@ import {
 const SCHOOL_COLUMNS =
   "id,name,status,address,timezone,indicative_zig_per_usd,created_at,updated_at";
 const CHILD_COLUMNS =
-  "id,school_id,first_name,last_name,date_of_birth,class_group_id,status,profile_image_path,created_at,updated_at";
+  "id,school_id,first_name,last_name,date_of_birth,class_group_id,status,profile_image_path,created_at,updated_at,class_groups(name)";
 const STAFF_COLUMNS =
   "id,school_id,user_id,full_name,role,phone,active,created_at,updated_at";
 const BUS_COLUMNS =
