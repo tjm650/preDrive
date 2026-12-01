@@ -53,6 +53,10 @@ export function SignInForm({
         return;
       }
 
+      // Reapply the selected expiry after Supabase has written its session
+      // cookies. Future token refreshes use the same preference in setAll().
+      setWebSessionPersistence(keepSignedIn);
+
       const activeSchool = result.data.activeSchool;
       const membership = activeSchool
         ? result.data.memberships.find(
