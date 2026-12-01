@@ -51,7 +51,7 @@ export function useSupabaseConnectivity() {
         status: response.ok ? "online" : "service_unavailable",
         checkedAt: Date.now(),
       });
-    } catch (error) {
+    } catch {
       // Abort means the health check timed out; it does not prove the phone
       // has no internet. Keep the state inconclusive/service unavailable.
       setSnapshot({
