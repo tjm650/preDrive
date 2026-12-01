@@ -5,7 +5,6 @@ import { mobileSupabaseConfig } from "../lib/supabase/client";
 export type SupabaseConnectivity =
   | "checking"
   | "online"
-  | "offline"
   | "service_unavailable"
   | "not_configured";
 
@@ -17,8 +16,8 @@ interface ConnectivitySnapshot {
 /**
  * Checks the configured Supabase Auth health endpoint. A failed data query
  * is never interpreted as a device-offline state. Only a network-level
- * fetch failure is classified as offline; an HTTP response proves that the
- * device reached the service, even when that service returns an error.
+ * fetch failure is reported as service-unavailable, not device-offline:
+ * this endpoint alone cannot prove the phone has no internet connection.
  */
 export function useSupabaseConnectivity() {
   const [snapshot, setSnapshot] = useState<ConnectivitySnapshot>({
@@ -56,8 +55,7 @@ export function useSupabaseConnectivity() {
       // Abort means the health check timed out; it does not prove the phone
       // has no internet. Keep the state inconclusive/service unavailable.
       setSnapshot({
-        status:
-          error instanceof TypeError ? "offline" : "service_unavailable",
+        status: "service_unavailable",
         checkedAt: Date.now(),
       });
     } finally {
