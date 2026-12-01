@@ -147,7 +147,7 @@ export function AdminShell({
   }, [drawerOpen]);
 
   return (
-    <div className="relative min-h-screen bg-canvas text-ink">
+    <div className="relative min-h-screen bg-surface text-ink">
       {showSessionVerification && access === "checking" ? (
         <div
           aria-hidden="true"
@@ -175,7 +175,7 @@ export function AdminShell({
         onOpen={() => setDrawerOpen(true)}
         onClose={() => setDrawerOpen(false)}
       />
-      <div className="min-h-screen lg:pl-[76px]">
+      <div className="min-h-screen bg-surface lg:pl-[76px]">
         <AdminTopbar
           userName={sessionUserName}
           roleLabel={roleLabel ?? "School administrator"}
@@ -183,7 +183,7 @@ export function AdminShell({
           onMenu={() => setDrawerOpen(true)}
           onSignOut={handleSignOut}
         />
-        <main className="mx-auto w-full max-w-[1600px] px-4 py-6 md:px-8 md:py-8">
+        <main className="mx-auto w-full max-w-[1600px] bg-surface px-4 py-6 md:px-8 md:py-8">
           {children}
         </main>
       </div>
