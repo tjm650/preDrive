@@ -4,10 +4,12 @@ import { AdminNavigation } from "./AdminNavigation";
 export function AdminSidebar({
   schoolName = "School workspace",
   open = false,
+  onOpen,
   onClose,
 }: {
   schoolName?: string;
   open?: boolean;
+  onOpen?: () => void;
   onClose?: () => void;
 }) {
   return (
@@ -25,10 +27,23 @@ export function AdminSidebar({
         role={open ? "dialog" : undefined}
         aria-modal={open ? true : undefined}
         aria-label="School navigation"
-        className={`fixed inset-y-0 left-0 z-50 w-[264px] border-r border-line bg-surface px-5 py-6 transition-transform duration-200 motion-reduce:transition-none lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
+        onMouseEnter={onOpen}
+        onMouseLeave={onClose}
+        className={`fixed inset-y-0 left-0 z-50 border-r border-line bg-surface py-5 transition-[width,transform] duration-200 ease-out motion-reduce:transition-none lg:translate-x-0 ${open ? "w-[264px] px-5" : "w-[76px] px-3"} ${open ? "translate-x-0" : "max-lg:-translate-x-full"}`}
       >
-        <div className="mb-8 border-b border-line pb-5">
-          <div className="flex items-center gap-3">
+        <div
+          className={`mb-7 flex min-h-12 items-center border-b border-line pb-5 ${open ? "justify-start" : "justify-center"}`}
+        >
+          {open ? (
+            <div className="min-w-0 w-full">
+              <p className="truncate text-sm font-semibold text-ink">
+                {schoolName}
+              </p>
+              <p className="mt-1 text-xs font-medium text-ink/55">
+                School administration
+              </p>
+            </div>
+          ) : (
             <Image
               src="/pre-logo.png"
               alt="preDrive"
@@ -37,20 +52,9 @@ export function AdminSidebar({
               priority
               className="h-11 w-11 shrink-0 object-contain"
             />
-            <div className="min-w-0">
-              <p className="text-xl font-extrabold tracking-tight text-ink">
-                preDrive
-              </p>
-              <p className="mt-0.5 text-xs font-medium text-ink/55">
-                School administration
-              </p>
-            </div>
-          </div>
-          <p className="mt-4 truncate text-sm text-ink/65" title={schoolName}>
-            {schoolName}
-          </p>
+          )}
         </div>
-        <AdminNavigation onNavigate={onClose} />
+        <AdminNavigation onNavigate={onClose} expanded={open} />
       </aside>
     </>
   );
