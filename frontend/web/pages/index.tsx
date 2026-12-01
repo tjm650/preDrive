@@ -1,5 +1,12 @@
-import { Signin } from "../components/signin/Signin";
+export async function getServerSideProps() {
+  return {
+    redirect: {
+      destination: "/signin",
+      permanent: false,
+    },
+  };
+}
 
 export default function HomePage() {
-  return <Signin />;
+  return null;
 }
