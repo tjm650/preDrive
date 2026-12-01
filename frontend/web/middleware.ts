@@ -36,13 +36,18 @@ export async function middleware(request: NextRequest) {
           const nextOptions = { ...options };
           delete nextOptions.maxAge;
           delete nextOptions.expires;
+          const removing = value === "";
 
           response.cookies.set(name, value, {
             ...nextOptions,
             path: "/",
             sameSite: "lax",
             secure: request.nextUrl.protocol === "https:",
-            ...(keepSignedIn ? { maxAge: PERSISTENT_SESSION_SECONDS } : {}),
+            ...(removing
+              ? { maxAge: 0 }
+              : keepSignedIn
+                ? { maxAge: PERSISTENT_SESSION_SECONDS }
+                : {}),
           });
         }
       },
