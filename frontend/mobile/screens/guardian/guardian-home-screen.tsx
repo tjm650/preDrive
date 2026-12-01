@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import type { Child } from "@predrive/shared/types";
+import type { Child, TransportRoute, Trip } from "@predrive/shared/types";
 import { colors } from "@predrive/shared/tokens";
-import { AppScreen, ScreenHeading } from "@/components/ui";
-import { GuardianChildDirectory } from "@/components/guardian";
+import {
+  AppScreen,
+  FeedbackState,
+  ScreenHeading,
+} from "@/components/ui";
+import {
+  GuardianChildDirectory,
+  GuardianLiveJourneyPanel,
+} from "@/components/guardian";
 import { mobilePreDriveApi } from "@/src/lib/mobile-api";
 import { useSupabaseConnectivity } from "@/src/hooks/use-supabase-connectivity";
 
@@ -11,62 +18,87 @@ type LoadState = "loading" | "ready" | "error";
 
 export default function GuardianHomeScreen() {
   const [children, setChildren] = useState<Child[]>([]);
+  const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
+  const [activeRoute, setActiveRoute] = useState<TransportRoute | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [error, setError] = useState<string | null>(null);
+  const [journeyError, setJourneyError] = useState<string | null>(null);
   const connectivity = useSupabaseConnectivity();
 
-  const loadChildren = useCallback(async () => {
+  const loadOverview = useCallback(async () => {
     if (!mobilePreDriveApi) {
       setLoadState("error");
       setError("The secure school connection is not configured on this build.");
+      setJourneyError("Journey information is unavailable until the school connection is configured.");
       return;
     }
 
     setLoadState("loading");
     setError(null);
+    setJourneyError(null);
 
     try {
-      // This query uses the signed-in publishable-key client. Guardian
-      // visibility is determined by database RLS, never by a client filter.
-      const result = await mobilePreDriveApi.children.list({
-        page: 1,
-        pageSize: 50,
-      });
+      // Each read uses the signed-in publishable-key client. Guardian data
+      // visibility is enforced by the existing database RLS policies.
+      const [childrenResult, tripsResult, routesResult] = await Promise.all([
+        mobilePreDriveApi.children.list({ page: 1, pageSize: 50 }),
+        mobilePreDriveApi.transport.listTrips({ page: 1, pageSize: 50 }),
+        mobilePreDriveApi.transport.listRoutes({ page: 1, pageSize: 50 }),
+      ]);
 
-      if (!result.ok) {
+      if (!childrenResult.ok) {
         setLoadState("error");
         setError(
-          result.error.code === "UNAUTHENTICATED"
+          childrenResult.error.code === "UNAUTHENTICATED"
             ? "Your secure session has expired. Sign in again."
-            : result.error.code === "FORBIDDEN"
+            : childrenResult.error.code === "FORBIDDEN"
               ? "Your account does not have permission to view linked children."
-              : result.error.code === "NETWORK"
+              : childrenResult.error.code === "NETWORK"
                 ? "The school service could not be reached. Check your connection and try again."
-                : "Child records are not available from the school service yet.",
+                : "Child records could not be loaded from the school service.",
         );
+      } else {
+        setChildren(childrenResult.data.items);
+        setLoadState("ready");
+      }
+
+      if (!tripsResult.ok || !routesResult.ok) {
+        setActiveTrip(null);
+        setActiveRoute(null);
+        setJourneyError("Journey information could not be loaded. Pull to retry or use Check below.");
         return;
       }
 
-      setChildren(result.data.items);
-      setLoadState("ready");
+      // The trips and routes queries are intentionally left to RLS. For
+      // guardians, the database exposes only journeys linked to their
+      // children; the app does not send a client-supplied school/user filter.
+      const currentTrip =
+        tripsResult.data.items.find((trip) => trip.status === "active") ?? null;
+      const currentRoute = currentTrip
+        ? routesResult.data.items.find((route) => route.id === currentTrip.routeId) ?? null
+        : null;
+
+      setActiveTrip(currentTrip);
+      setActiveRoute(currentRoute);
     } catch {
       setLoadState("error");
       setError("Child records could not be loaded. Please try again.");
+      setJourneyError("Journey information could not be loaded. Please try again.");
     }
   }, []);
 
   useEffect(() => {
-    void loadChildren();
-  }, [loadChildren]);
+    void loadOverview();
+  }, [loadOverview]);
 
   const connectionMessage =
     connectivity.status === "online"
       ? "Connected to preDrive services"
       : connectivity.status === "service_unavailable"
         ? "preDrive services could not be reached"
-          : connectivity.status === "not_configured"
-            ? "Secure school connection is not configured"
-            : "Checking connection";
+        : connectivity.status === "not_configured"
+          ? "Secure school connection is not configured"
+          : "Checking connection";
 
   return (
     <AppScreen>
@@ -105,13 +137,27 @@ export default function GuardianHomeScreen() {
         <Text style={styles.connectionText}>{connectionMessage}</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Check connection"
-          onPress={() => void connectivity.refresh()}
+          accessibilityLabel="Refresh guardian information"
+          onPress={() => void loadOverview()}
           style={styles.refreshButton}
           hitSlop={8}
         >
-          <Text style={styles.refresh}>Check</Text>
+          <Text style={styles.refresh}>Refresh</Text>
         </Pressable>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Live journey</Text>
+        {journeyError ? (
+          <FeedbackState title="Journey information unavailable" description={journeyError} />
+        ) : (
+          <GuardianLiveJourneyPanel
+            trip={activeTrip}
+            route={activeRoute}
+            connectivity={connectivity.status === "online" ? "online" : "reconnecting"}
+            arrivalRadius={1000}
+          />
+        )}
       </View>
 
       <View style={styles.section}>
@@ -127,7 +173,7 @@ export default function GuardianHomeScreen() {
             classGroupNames={{}}
             loading={false}
             error={loadState === "error" ? error : null}
-            onRetry={() => void loadChildren()}
+            onRetry={() => void loadOverview()}
           />
         )}
       </View>
@@ -181,11 +227,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingLeft: 8,
   },
-  refresh: {
-    color: colors.info,
-    fontSize: 14,
-    fontWeight: "800",
-  },
+  refresh: { color: colors.info, fontSize: 14, fontWeight: "800" },
   section: { gap: 12 },
   sectionTitle: { color: colors.ink, fontSize: 20, fontWeight: "800" },
   loading: {
