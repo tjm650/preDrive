@@ -162,7 +162,7 @@ export function AdminShell({
         >
           <span
             aria-hidden="true"
-            className="h-2 w-2 animate-pulse rounded-full bg-black"
+            className="h-2 w-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none"
           />
           {access === "checking"
             ? "Verifying your session"
