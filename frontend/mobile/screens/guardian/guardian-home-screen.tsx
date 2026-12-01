@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Child } from "@predrive/shared/types";
 import { colors } from "@predrive/shared/tokens";
 import { AppScreen, ScreenHeading } from "@/components/ui";
@@ -107,13 +107,15 @@ export default function GuardianHomeScreen() {
           />
         )}
         <Text style={styles.connectionText}>{connectionMessage}</Text>
-        <Text
+        <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Check connection"
           onPress={() => void connectivity.refresh()}
-          style={styles.refresh}
+          style={styles.refreshButton}
+          hitSlop={8}
         >
-          Check
-        </Text>
+          <Text style={styles.refresh}>Check</Text>
+        </Pressable>
       </View>
 
       <View style={styles.section}>
@@ -176,12 +178,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
   },
+  refreshButton: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingLeft: 8,
+  },
   refresh: {
     color: colors.info,
     fontSize: 14,
     fontWeight: "800",
-    paddingVertical: 8,
-    paddingLeft: 8,
   },
   section: { gap: 12 },
   sectionTitle: { color: colors.ink, fontSize: 20, fontWeight: "800" },
