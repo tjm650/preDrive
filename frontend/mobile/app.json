@@ -7,13 +7,18 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "icon": "public/pre-logo.png",
     "ios": {
       "bundleIdentifier": "zw.co.predrive.mobile",
       "supportsTablet": true
     },
     "android": {
       "package": "zw.co.predrive.mobile",
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "public/pre-logo.png",
+        "backgroundColor": "#F6F4EE"
+      }
     },
     "plugins": [
       "expo-router"
