@@ -2,9 +2,12 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import type { LanguageCode } from "@predrive/shared/types";
 import type { AuthCopy } from "./auth-copy";
-
+import { LanguageSelector } from "./LanguageSelector";
 export function AuthPanel({
   children,
+  copy,
+  language,
+  onLanguageChange,
 }: {
   children: ReactNode;
   copy: AuthCopy;
@@ -27,6 +30,15 @@ export function AuthPanel({
           </a>
         </header>
         <section className="rounded-xl border border-line bg-white p-6 shadow-[0_8px_30px_rgba(15,42,67,.06)] sm:p-8">
+          {/* <div className="mb-6 flex justify-end">
+            <div className="w-36">
+              <LanguageSelector
+                value={language}
+                onChange={onLanguageChange}
+                copy={copy}
+              />
+            </div>
+          </div> */}
           {children}
         </section>
       </div>
