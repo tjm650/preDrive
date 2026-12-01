@@ -129,24 +129,23 @@ export function AdminShell({
     };
   }, [drawerOpen]);
 
-  if (access !== "allowed") {
-    return (
-      <div
-        className="flex min-h-screen items-center justify-center bg-canvas px-6 text-ink"
-        role="status"
-        aria-live="polite"
-      >
-        <p className="text-sm font-medium">
-          {access === "checking"
-            ? "Verifying your secure school session…"
-            : "Redirecting to sign in…"}
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="relative min-h-screen bg-canvas text-ink">
+      {access !== "allowed" ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 top-20 z-[60] flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink shadow-lg"
+        >
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 animate-pulse rounded-full bg-[#F5B301]"
+          />
+          {access === "checking"
+            ? "Verifying your session"
+            : "Redirecting to sign in"}
+        </div>
+      ) : null}
       <AdminSidebar
         schoolName={sessionSchoolName}
         open={drawerOpen}
