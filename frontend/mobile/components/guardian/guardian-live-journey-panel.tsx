@@ -3,7 +3,7 @@ import type { BusPosition, RouteStop, TransportRoute, Trip } from "@predrive/sha
 import { colors } from "@predrive/shared/tokens";
 import { AppCard } from "../ui/app-card";
 
-export type GuardianConnectivity = "online" | "offline" | "reconnecting";
+export type GuardianConnectivity = "online" | "offline" | "reconnecting" | "service_unavailable";
 export type ArrivalRadius = 500 | 1000 | 2000;
 
 interface Props {
@@ -28,9 +28,9 @@ export function GuardianLiveJourneyPanel({
   const updatedLabel = lastUpdatedAt ? new Date(lastUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
   return (
     <View style={styles.container}>
-      <View style={[styles.connection, connectivity === "online" ? styles.online : connectivity === "offline" ? styles.offline : styles.reconnecting]}>
+      <View style={[styles.connection, connectivity === "online" ? styles.online : connectivity === "offline" ? styles.offline : connectivity === "service_unavailable" ? styles.offline : styles.reconnecting]}>
         <View style={[styles.dot, connectivity === "online" ? styles.onlineDot : styles.offlineDot]} />
-        <Text style={styles.connectionText}>{connectivity === "online" ? "Live updates connected" : connectivity === "offline" ? "You're offline · Showing last confirmed update" : "Reconnecting · Updates may be delayed"}</Text>
+        <Text style={styles.connectionText}>{connectivity === "online" ? "School service reachable" : connectivity === "offline" ? "You're offline · Showing last confirmed update" : connectivity === "service_unavailable" ? "Unable to reach school service" : "Checking school service connection"}</Text>
       </View>
       {!trip || !route ? (
         <AppCard style={styles.card}>
