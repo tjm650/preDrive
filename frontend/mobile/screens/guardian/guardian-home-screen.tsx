@@ -11,7 +11,13 @@ import {
   GuardianChildDirectory,
   GuardianLiveJourneyPanel,
 } from "@/components/guardian";
-import { mobilePreDriveApi } from "@/src/lib/mobile-api";
+import {
+  getGuardianChildTripEta,
+  getGuardianNotificationPreferences,
+  mobilePreDriveApi,
+  setGuardianNotificationRadius,
+  type GuardianArrivalRadius,
+} from "@/src/lib/mobile-api";
 import { useSupabaseConnectivity } from "@/src/hooks/use-supabase-connectivity";
 
 type LoadState = "loading" | "ready" | "error";
@@ -20,6 +26,10 @@ export default function GuardianHomeScreen() {
   const [children, setChildren] = useState<Child[]>([]);
   const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
   const [activeRoute, setActiveRoute] = useState<TransportRoute | null>(null);
+  const [etaMinutes, setEtaMinutes] = useState<number | null>(null);
+  const [arrivalRadius, setArrivalRadius] = useState<GuardianArrivalRadius>(1000);
+  const [radiusSaving, setRadiusSaving] = useState(false);
+  const [radiusError, setRadiusError] = useState<string | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [error, setError] = useState<string | null>(null);
   const [journeyError, setJourneyError] = useState<string | null>(null);
@@ -60,12 +70,19 @@ export default function GuardianHomeScreen() {
       } else {
         setChildren(childrenResult.data.items);
         setLoadState("ready");
+        try {
+          const preferences = await getGuardianNotificationPreferences();
+          if (preferences.length > 0) setArrivalRadius(preferences[0].radiusMeters);
+        } catch {
+          // The child list remains usable if a preference read is temporarily unavailable.
+        }
       }
 
       if (!tripsResult.ok || !routesResult.ok) {
         setActiveTrip(null);
         setActiveRoute(null);
-        setJourneyError("Journey information could not be loaded. Pull to retry or use Check below.");
+        setEtaMinutes(null);
+        setJourneyError("Journey information could not be loaded. Refresh to try again.");
         return;
       }
 
@@ -80,12 +97,49 @@ export default function GuardianHomeScreen() {
 
       setActiveTrip(currentTrip);
       setActiveRoute(currentRoute);
+      setEtaMinutes(null);
+      if (currentTrip && childrenResult.ok && childrenResult.data.items.length > 0) {
+        const estimates = await Promise.all(
+          childrenResult.data.items.map((child) =>
+            getGuardianChildTripEta(currentTrip.id, child.id).catch(() => null),
+          ),
+        );
+        const availableEstimates = estimates.filter(
+          (value): value is number => typeof value === "number",
+        );
+        setEtaMinutes(
+          availableEstimates.length > 0 ? Math.min(...availableEstimates) : null,
+        );
+      }
     } catch {
       setLoadState("error");
       setError("Child records could not be loaded. Please try again.");
       setJourneyError("Journey information could not be loaded. Please try again.");
     }
   }, []);
+
+  const updateArrivalRadius = useCallback(
+    async (radius: GuardianArrivalRadius) => {
+      if (children.length === 0) return;
+      const previousRadius = arrivalRadius;
+      setArrivalRadius(radius);
+      setRadiusSaving(true);
+      setRadiusError(null);
+      try {
+        await Promise.all(
+          children.map((child) =>
+            setGuardianNotificationRadius(child.id, radius),
+          ),
+        );
+      } catch {
+        setArrivalRadius(previousRadius);
+        setRadiusError("The arrival alert distance could not be saved. Try again.");
+      } finally {
+        setRadiusSaving(false);
+      }
+    },
+    [arrivalRadius, children],
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -172,10 +226,14 @@ export default function GuardianHomeScreen() {
           <GuardianLiveJourneyPanel
             trip={activeTrip}
             route={activeRoute}
+            etaMinutes={etaMinutes}
             connectivity={connectivity.status === "online" ? "online" : connectivity.status === "service_unavailable" ? "service_unavailable" : "reconnecting"}
-            arrivalRadius={1000}
+            arrivalRadius={arrivalRadius}
+            onArrivalRadiusChange={updateArrivalRadius}
           />
         )}
+        {radiusSaving ? <Text style={styles.preferenceStatus}>Saving arrival alert distance…</Text> : null}
+        {radiusError ? <Text style={styles.preferenceError}>{radiusError}</Text> : null}
       </View>
 
       <View style={styles.section}>
@@ -247,6 +305,8 @@ const styles = StyleSheet.create({
   },
   refresh: { color: colors.info, fontSize: 14, fontWeight: "800" },
   section: { gap: 12 },
+  preferenceStatus: { color: colors.ink, opacity: 0.65, fontSize: 13, textAlign: "center" },
+  preferenceError: { color: colors.danger, fontSize: 13, lineHeight: 18 },
   sectionTitle: { color: colors.ink, fontSize: 20, fontWeight: "800" },
   loading: {
     minHeight: 128,
