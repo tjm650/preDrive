@@ -131,6 +131,12 @@ export function AdminShell({
 
   return (
     <div className="relative min-h-screen bg-canvas text-ink">
+      {access === "checking" ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[55] bg-ink/20 transition-opacity duration-150 ease-out"
+        />
+      ) : null}
       {access !== "allowed" ? (
         <div
           role="status"
