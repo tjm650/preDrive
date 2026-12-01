@@ -6,6 +6,9 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { NextApiRequest, NextApiResponse } from "next";
 
+const SESSION_MODE_COOKIE = "predrive-session-mode";
+const PERSISTENT_SESSION_SECONDS = 30 * 24 * 60 * 60;
+
 function getPublicConfiguration(): { url: string; key: string } {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -27,14 +30,19 @@ function getPublicConfiguration(): { url: string; key: string } {
 }
 
 /**
- * Pages Router server client. Cookie refreshes are written to the outgoing
- * response, while all database requests retain the user's JWT and RLS scope.
+ * Pages Router server client. Session cookies follow the same browser-session
+ * or 30-day persistence choice as the browser client. All reads retain the
+ * user's JWT and remain subject to Supabase RLS.
  */
 export function createSupabaseServerClient(
   request: NextApiRequest,
   response: NextApiResponse,
 ): SupabaseClient {
   const { url, key } = getPublicConfiguration();
+  const keepSignedIn =
+    parseCookieHeader(request.headers.cookie ?? "").find(
+      (cookie) => cookie.name === SESSION_MODE_COOKIE,
+    )?.value === "persistent";
 
   return createServerClient(url, key, {
     cookies: {
@@ -48,9 +56,19 @@ export function createSupabaseServerClient(
           : current
             ? [String(current)]
             : [];
-        const next = cookiesToSet.map(({ name, value, options }) =>
-          serializeCookieHeader(name, value, options),
-        );
+        const next = cookiesToSet.map(({ name, value, options }) => {
+          const nextOptions = { ...options };
+          delete nextOptions.maxAge;
+          delete nextOptions.expires;
+
+          return serializeCookieHeader(name, value, {
+            ...nextOptions,
+            path: "/",
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+            ...(keepSignedIn ? { maxAge: PERSISTENT_SESSION_SECONDS } : {}),
+          });
+        });
         response.setHeader("Set-Cookie", [...existing, ...next]);
       },
     },
