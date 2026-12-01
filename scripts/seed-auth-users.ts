@@ -161,8 +161,21 @@ class SupabaseAdminApi {
       );
     }
 
-    if (response.status === 204) return undefined as T;
-    return await response.json() as T;
+    // PostgREST requests using Prefer: return=minimal (membership and
+    // staff inserts below) legitimately return an empty 201 response. Calling
+    // response.json() on that body throws "Unexpected end of JSON input",
+    // even though Supabase completed the insert successfully.
+    const responseText = await response.text();
+    if (responseText.trim().length === 0) return undefined as T;
+
+    try {
+      return JSON.parse(responseText) as T;
+    } catch {
+      throw new Error(
+        "Supabase returned a non-JSON response with HTTP " + response.status +
+          " for " + path.split("?")[0] + ". No response body or credentials were logged.",
+      );
+    }
   }
 
   async listUsers(): Promise<AuthUser[]> {
