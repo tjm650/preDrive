@@ -45,7 +45,7 @@ const en: AuthCopy = {
   forgotPassword: "Forgot password?",
   keepMeSignedIn: "Keep me signed in",
   keepMeSignedInDescription:
-    "Stay signed in on this browser for up to 30 days. Only use this on a trusted device.",
+    "Keep this browser signed in across restarts. The cookie is renewed for up to 30 days while you use it. Only enable this on a trusted device.",
   signInAction: "Sign in",
   noAccount: "Need access?",
   contactSchool: "Contact your school",
@@ -81,7 +81,7 @@ const sn: AuthCopy = {
   forgotPassword: "Wakanganwa pasiwedhi?",
   keepMeSignedIn: "Ramba wakapinda",
   keepMeSignedInDescription:
-    "Ramba wakapinda mubrowser iyi kwemazuva anosvika 30. Shandisa izvi pamudziyo waunovimba nawo chete.",
+    "Ramba wakapinda mubrowser iyi kunyange wavhara woivhura zvakare. Cookie inovandudzwa kwemazuva anosvika 30 paunoramba uchiishandisa. Shandisa izvi pamudziyo waunovimba nawo chete.",
   signInAction: "Pinda",
   noAccount: "Unoda kupinda here?",
   contactSchool: "Bata chikoro chako",
@@ -116,7 +116,7 @@ const nd: AuthCopy = {
   forgotPassword: "Ukhohlwe iphasiwedi?",
   keepMeSignedIn: "Ngigcine ngingenile",
   keepMeSignedInDescription:
-    "Hlala ungenile kule browser okungafika ezinsukwini ezingu-30. Sebenzisa lokhu kuphela kudivayisi oyithembayo.",
+    "Hlala ungenile kule browser lanxa uyivala uphinde uyivule. I-cookie ivuselelwa okungafika ezinsukwini ezingu-30 nxa uyisebenzisa. Sebenzisa lokhu kuphela kudivayisi oyithembayo.",
   signInAction: "Ngena",
   noAccount: "Udinga imvumo yokungena?",
   contactSchool: "Xhumana lesikolo sakho",
