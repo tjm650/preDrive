@@ -29,7 +29,7 @@ export function SignInForm({
           ? copy.invalidEmail
           : undefined,
       password: password ? undefined : copy.requiredPassword,
-    };
+    }; 
     setErrors(next);
     setMessage("");
     if (next.email || next.password || loading) return;
