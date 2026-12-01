@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View, type AppStateStatus } from "react-native";
 import type { Child, TransportRoute, Trip } from "@predrive/shared/types";
 import { colors } from "@predrive/shared/tokens";
 import {
@@ -88,7 +88,25 @@ export default function GuardianHomeScreen() {
   }, []);
 
   useEffect(() => {
-    void loadOverview();
+    let mounted = true;
+    const refresh = () => {
+      if (mounted) void loadOverview();
+    };
+
+    refresh();
+    const interval = setInterval(refresh, 30000);
+    const subscription = AppState.addEventListener(
+      "change",
+      (state: AppStateStatus) => {
+        if (state === "active") refresh();
+      },
+    );
+
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+      subscription.remove();
+    };
   }, [loadOverview]);
 
   const connectionMessage =
