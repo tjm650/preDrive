@@ -150,9 +150,10 @@ export function AdminShell({
       <AdminSidebar
         schoolName={sessionSchoolName}
         open={drawerOpen}
+        onOpen={() => setDrawerOpen(true)}
         onClose={() => setDrawerOpen(false)}
       />
-      <div className="min-h-screen lg:pl-[264px]">
+      <div className="min-h-screen lg:pl-[76px]">
         <AdminTopbar
           userName={sessionUserName}
           roleLabel={roleLabel ?? "School administrator"}
