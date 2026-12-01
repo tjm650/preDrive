@@ -43,7 +43,7 @@ export function SignInForm({
     setLoading(true);
     try {
       // Configure the cookie lifetime before Supabase creates or writes its
-      // session. Tokens remain in HttpOnly-inaccessible SSR cookies, never
+      // session. Tokens remain in Supabase's cookie-backed SSR storage, never
       // localStorage; unchecked means browser-session cookies.
       setWebSessionPersistence(keepSignedIn);
       const api = getWebApi();
