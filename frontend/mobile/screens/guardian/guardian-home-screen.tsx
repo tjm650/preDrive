@@ -229,7 +229,7 @@ export default function GuardianHomeScreen() {
             etaMinutes={etaMinutes}
             connectivity={connectivity.status === "online" ? "online" : connectivity.status === "service_unavailable" ? "service_unavailable" : "reconnecting"}
             arrivalRadius={arrivalRadius}
-            onArrivalRadiusChange={updateArrivalRadius}
+            onArrivalRadiusChange={children.length > 0 ? updateArrivalRadius : undefined}
           />
         )}
         {radiusSaving ? <Text style={styles.preferenceStatus}>Saving arrival alert distance…</Text> : null}
