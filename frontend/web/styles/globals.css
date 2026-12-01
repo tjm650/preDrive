@@ -10,15 +10,15 @@
   --color-danger: #D64545;
   --color-warning: #E08A00;
   --color-info: #2563A8;
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-inter);
+  --font-sans: var(--font-roboto);
+  --font-display: var(--font-roboto);
 }
 
 :root {
   color-scheme: light;
   background: #F6F4EE;
   color: #0F2A43;
-  font-family: var(--font-inter), Arial, sans-serif;
+  font-family: var(--font-roboto), Arial, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
