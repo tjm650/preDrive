@@ -6,6 +6,8 @@ import { getWebApi } from "../../lib/api";
 
 type AccessState = "checking" | "allowed" | "denied";
 
+const SITE_VISIT_SESSION_KEY = "predrive-session-verification-shown";
+
 export function AdminShell({
   children,
   schoolName,
@@ -21,9 +23,24 @@ export function AdminShell({
 }) {
   const router = useRouter();
   const [access, setAccess] = useState<AccessState>("checking");
+  const [showSessionVerification, setShowSessionVerification] = useState(false);
   const [sessionSchoolName, setSessionSchoolName] = useState(schoolName);
   const [sessionUserName, setSessionUserName] = useState(userName);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(SITE_VISIT_SESSION_KEY) === "shown") {
+        return;
+      }
+
+      window.sessionStorage.setItem(SITE_VISIT_SESSION_KEY, "shown");
+      setShowSessionVerification(true);
+    } catch {
+      // If browser storage is unavailable, keep verification feedback for this mount.
+      setShowSessionVerification(true);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -129,24 +146,29 @@ export function AdminShell({
     };
   }, [drawerOpen]);
 
-  if (access !== "allowed") {
-    return (
-      <div
-        className="flex min-h-screen items-center justify-center bg-canvas px-6 text-ink"
-        role="status"
-        aria-live="polite"
-      >
-        <p className="text-sm font-medium">
-          {access === "checking"
-            ? "Verifying your secure school session…"
-            : "Redirecting to sign in…"}
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="relative min-h-screen bg-canvas text-ink">
+      {showSessionVerification && access === "checking" ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[55] bg-black/35 transition-opacity duration-150 ease-out"
+        />
+      ) : null}
+      {showSessionVerification && access !== "allowed" ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 top-20 z-[60] flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink shadow-lg"
+        >
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none"
+          />
+          {access === "checking"
+            ? "Verifying your session"
+            : "Redirecting to sign in"}
+        </div>
+      ) : null}
       <AdminSidebar
         schoolName={sessionSchoolName}
         open={drawerOpen}

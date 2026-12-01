@@ -25,7 +25,7 @@ export function GuardianChildDirectory({
         <GuardianChildCard
           key={child.id}
           child={child}
-          classNameLabel={classGroupNames[child.classGroupId] ?? "Class not available"}
+          classNameLabel={child.classGroupName ?? classGroupNames[child.classGroupId] ?? "Class not available"}
           tripStatus={tripStatuses[child.id] ?? "not_boarded"}
         />
       ))}

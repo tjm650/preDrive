@@ -73,6 +73,12 @@ export function mapChild(row: DatabaseRow): Child {
     lastName: requiredString(row, "last_name"),
     dateOfBirth: requiredString(row, "date_of_birth"),
     classGroupId: requiredString(row, "class_group_id"),
+    ...(typeof row.class_groups === "object" &&
+    row.class_groups !== null &&
+    !Array.isArray(row.class_groups) &&
+    typeof (row.class_groups as DatabaseRow).name === "string"
+      ? { classGroupName: (row.class_groups as DatabaseRow).name as string }
+      : {}),
     status: status as Child["status"],
     ...(optionalString(row, "profile_image_path")
       ? { profileImage: optionalString(row, "profile_image_path") }
