@@ -134,7 +134,7 @@ export function AdminShell({
       {access === "checking" ? (
         <div
           aria-hidden="true"
-          className="fixed inset-0 z-[55] bg-ink/20 transition-opacity duration-150 ease-out"
+          className="fixed inset-0 z-[55] bg-black/35 transition-opacity duration-150 ease-out"
         />
       ) : null}
       {access !== "allowed" ? (
@@ -145,7 +145,7 @@ export function AdminShell({
         >
           <span
             aria-hidden="true"
-            className="h-2 w-2 animate-pulse rounded-full bg-[#F5B301]"
+            className="h-2 w-2 animate-pulse rounded-full bg-black"
           />
           {access === "checking"
             ? "Verifying your session"
