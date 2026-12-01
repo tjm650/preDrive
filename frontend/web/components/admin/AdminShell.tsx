@@ -6,6 +6,8 @@ import { getWebApi } from "../../lib/api";
 
 type AccessState = "checking" | "allowed" | "denied";
 
+const SITE_VISIT_SESSION_KEY = "predrive-session-verification-shown";
+
 export function AdminShell({
   children,
   schoolName,
@@ -21,9 +23,24 @@ export function AdminShell({
 }) {
   const router = useRouter();
   const [access, setAccess] = useState<AccessState>("checking");
+  const [showSessionVerification, setShowSessionVerification] = useState(false);
   const [sessionSchoolName, setSessionSchoolName] = useState(schoolName);
   const [sessionUserName, setSessionUserName] = useState(userName);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(SITE_VISIT_SESSION_KEY) === "shown") {
+        return;
+      }
+
+      window.sessionStorage.setItem(SITE_VISIT_SESSION_KEY, "shown");
+      setShowSessionVerification(true);
+    } catch {
+      // If browser storage is unavailable, keep verification feedback for this mount.
+      setShowSessionVerification(true);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -131,13 +148,13 @@ export function AdminShell({
 
   return (
     <div className="relative min-h-screen bg-canvas text-ink">
-      {access === "checking" ? (
+      {showSessionVerification && access === "checking" ? (
         <div
           aria-hidden="true"
           className="fixed inset-0 z-[55] bg-black/35 transition-opacity duration-150 ease-out"
         />
       ) : null}
-      {access !== "allowed" ? (
+      {showSessionVerification && access !== "allowed" ? (
         <div
           role="status"
           aria-live="polite"
