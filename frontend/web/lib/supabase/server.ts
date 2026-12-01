@@ -60,13 +60,18 @@ export function createSupabaseServerClient(
           const nextOptions = { ...options };
           delete nextOptions.maxAge;
           delete nextOptions.expires;
+          const removing = value === "";
 
           return serializeCookieHeader(name, value, {
             ...nextOptions,
             path: "/",
             sameSite: "lax",
             secure: process.env.NODE_ENV === "production",
-            ...(keepSignedIn ? { maxAge: PERSISTENT_SESSION_SECONDS } : {}),
+            ...(removing
+              ? { maxAge: 0 }
+              : keepSignedIn
+                ? { maxAge: PERSISTENT_SESSION_SECONDS }
+                : {}),
           });
         });
         response.setHeader("Set-Cookie", [...existing, ...next]);
