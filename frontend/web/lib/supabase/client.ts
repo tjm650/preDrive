@@ -29,18 +29,34 @@ export function setWebSessionPersistence(keepSignedIn: boolean): void {
     throw new Error("Session persistence can only be configured in a browser.");
   }
 
-  const options = {
-    path: "/",
-    sameSite: "lax" as const,
-    secure: window.location.protocol === "https:",
-    ...(keepSignedIn ? { maxAge: PERSISTENT_SESSION_SECONDS } : {}),
-  };
-
+  const secure = window.location.protocol === "https:";
   document.cookie = serializeCookieHeader(
     SESSION_MODE_COOKIE,
     keepSignedIn ? "persistent" : "session",
-    options,
+    {
+      path: "/",
+      sameSite: "lax",
+      secure,
+      ...(keepSignedIn ? { maxAge: PERSISTENT_SESSION_SECONDS } : {}),
+    },
   );
+
+  // Apply the selected lifetime to the actual Supabase session cookies as
+  // well as to future writes from the SDK. This is deliberately done after
+  // sign-in too, so a session created before this preference was selected
+  // cannot retain the SDK's default browser-session lifetime.
+  const authCookies = parseCookieHeader(document.cookie).filter(({ name }) =>
+    /^sb-[a-z0-9-]+-auth-token(?:\.\d+)?$/i.test(name),
+  );
+
+  for (const { name, value } of authCookies) {
+    document.cookie = serializeCookieHeader(name, value, {
+      path: "/",
+      sameSite: "lax",
+      secure,
+      ...(keepSignedIn ? { maxAge: PERSISTENT_SESSION_SECONDS } : {}),
+    });
+  }
 }
 
 function getPublicConfiguration(): { url: string; key: string } {
