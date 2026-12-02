@@ -81,7 +81,7 @@ jobs:
 
       - name: Provision five primary Auth identities
         if: inputs.stage == 'auth'
-        run: deno run --config=deno.json --allow-env --allow-net scripts/seed-auth-users.ts
+        run: deno run --config=deno.json --node-modules-dir=none --no-npm --allow-env --allow-net scripts/seed-auth-users.ts
         env:
           SUPABASE_URL: ${{ secrets.PREDRIVE_DEMO_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREDRIVE_DEMO_SUPABASE_SERVICE_ROLE_KEY }}
@@ -93,7 +93,7 @@ jobs:
 
       - name: Provision households, staff, children, collectors and schedules
         if: inputs.stage == 'households'
-        run: deno run --config=deno.json --allow-env --allow-net scripts/seed-greenfield-households.ts
+        run: deno run --config=deno.json --node-modules-dir=none --no-npm --allow-env --allow-net scripts/seed-greenfield-households.ts
         env:
           SUPABASE_URL: ${{ secrets.PREDRIVE_DEMO_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREDRIVE_DEMO_SUPABASE_SERVICE_ROLE_KEY }}
@@ -103,7 +103,7 @@ jobs:
 
       - name: Generate historical trips and finance records
         if: inputs.stage == 'history'
-        run: deno run --config=deno.json --allow-env --allow-net scripts/seed-greenfield-history.ts
+        run: deno run --config=deno.json --node-modules-dir=none --no-npm --allow-env --allow-net scripts/seed-greenfield-history.ts
         env:
           SUPABASE_URL: ${{ secrets.PREDRIVE_DEMO_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREDRIVE_DEMO_SUPABASE_SERVICE_ROLE_KEY }}
