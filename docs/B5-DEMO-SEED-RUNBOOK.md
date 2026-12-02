@@ -72,6 +72,8 @@ Run:
 deno run --allow-env --allow-net scripts/seed-greenfield-households.ts
 ```
 
+The pre-B5 Greenfield child record (Eli Mark, UUID `b820c302-2110-416c-ba85-f1a05f514835`) is preserved and is not part of the 64-child B5 fixture cohort. The operational acceptance SQL explicitly excludes this legacy record from fixture counts; it is not deleted, deactivated or reassigned by B5.
+
 This provisions:
 - 31 supporting guardians, giving 32 households total.
 - Nine supporting staff, giving 3 supervisors, 3 drivers and 6 teachers total.
@@ -154,7 +156,7 @@ The tenant-isolation SQL test is intentionally not included in this workflow bec
 
 ## Current status
 
-All scripts, fixtures, migration source and acceptance SQL are committed. The Deno workflow type-checks the seed tooling and reports 86 passing tests. The Greenfield foundation is seeded and its acceptance SQL passed: 1 school, 3 classes, 3 buses, 3 routes, 15 stops, 4 fee items and 6 settings. The history-writer migration is applied as remote version `20261123133938`, and its catalog acceptance passed. No Auth users, profiles, memberships, children, trips, invoices, payments or receipts have been created yet.
+All scripts, fixtures, migration source and acceptance SQL are committed. The Deno workflow type-checks the seed tooling and reports 86 passing tests. The Greenfield foundation is seeded and its acceptance SQL passed: 1 school, 3 classes, 3 buses, 3 routes, 15 stops, 4 fee items and 6 settings. The history-writer migration is applied as remote version `20261123133938`, and its catalog acceptance passed. The five primary Auth identities and B5 households/staff/children/collectors/schedules workflow stages have succeeded. The pre-existing Eli Mark child is preserved separately from the 64-child B5 fixture cohort. The operational acceptance suite is updated to account for that pre-existing record; run it before dispatching the history stage.
 
 ## Known outstanding brief requirement
 
