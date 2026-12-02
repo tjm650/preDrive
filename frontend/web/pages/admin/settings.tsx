@@ -19,7 +19,10 @@ export default function AdminSettings() {
     setSigningOut(true);
     setSignOutError("");
     try {
-      await getWebApi().auth.signOut();
+      const result = await getWebApi().auth.signOut();
+      if (!result.ok) {
+        throw new Error(result.error.message);
+      }
       await router.replace("/signin");
     } catch {
       setSignOutError(
