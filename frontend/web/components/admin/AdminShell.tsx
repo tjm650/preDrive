@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/router";
+import { Menu } from "lucide-react";
 import { AdminSidebar } from "./AdminSidebar";
-import { AdminTopbar } from "./AdminTopbar";
 import { getWebApi } from "../../lib/api";
 
 type AccessState = "checking" | "allowed" | "denied";
@@ -12,14 +12,10 @@ export function AdminShell({
   children,
   schoolName,
   userName,
-  roleLabel,
-  onSignOut,
 }: {
   children: ReactNode;
   schoolName?: string;
   userName?: string;
-  roleLabel?: string;
-  onSignOut?: () => void;
 }) {
   const router = useRouter();
   const [access, setAccess] = useState<AccessState>("checking");
@@ -27,6 +23,7 @@ export function AdminShell({
   const [sessionSchoolName, setSessionSchoolName] = useState(schoolName);
   const [sessionUserName, setSessionUserName] = useState(userName);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -37,7 +34,6 @@ export function AdminShell({
       window.sessionStorage.setItem(SITE_VISIT_SESSION_KEY, "shown");
       setShowSessionVerification(true);
     } catch {
-      // If browser storage is unavailable, keep verification feedback for this mount.
       setShowSessionVerification(true);
     }
   }, []);
@@ -84,16 +80,6 @@ export function AdminShell({
     };
   }, [router]);
 
-  async function handleSignOut() {
-    try {
-      await getWebApi().auth.signOut();
-    } finally {
-      await router.replace("/signin");
-      onSignOut?.();
-    }
-  }
-
-  const [drawerOpen, setDrawerOpen] = useState(false);
   useEffect(() => {
     if (!drawerOpen) return;
     const previouslyFocused =
@@ -158,7 +144,7 @@ export function AdminShell({
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 top-20 z-[60] flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink shadow-lg"
+          className="fixed right-4 top-4 z-[60] flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink shadow-lg"
         >
           <span
             aria-hidden="true"
@@ -169,21 +155,25 @@ export function AdminShell({
             : "Redirecting to sign in"}
         </div>
       ) : null}
+      <button
+        ref={menuButtonRef}
+        type="button"
+        onClick={() => setDrawerOpen(true)}
+        aria-label="Open navigation"
+        aria-expanded={drawerOpen}
+        className="fixed left-4 top-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-[#EDEAE2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info lg:hidden"
+      >
+        <Menu size={20} aria-hidden="true" />
+      </button>
       <AdminSidebar
         schoolName={sessionSchoolName}
+        accountName={sessionUserName ?? "Account"}
         open={drawerOpen}
         onOpen={() => setDrawerOpen(true)}
         onClose={() => setDrawerOpen(false)}
       />
       <div className="min-h-screen bg-surface lg:pl-[76px]">
-        <AdminTopbar
-          userName={sessionUserName}
-          roleLabel={roleLabel ?? "School administrator"}
-          menuButtonRef={menuButtonRef}
-          onMenu={() => setDrawerOpen(true)}
-          onSignOut={handleSignOut}
-        />
-        <main className="mx-auto w-full max-w-[1600px] bg-surface px-4 py-6 md:px-8 md:py-8">
+        <main className="mx-auto w-full max-w-[1600px] bg-surface px-4 pb-6 pt-20 md:px-8 md:pb-8 md:pt-8">
           {children}
         </main>
       </div>
