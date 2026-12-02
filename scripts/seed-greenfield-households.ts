@@ -173,7 +173,29 @@ class GreenfieldSeedApi {
       );
     }
     if (response.status === 204) return undefined as T;
-    return await response.json() as T;
+
+    // PostgREST with Prefer: return=minimal responds with an empty 201 body.
+    // Treat that as a successful write; parsing it as JSON throws
+    // "Unexpected end of JSON input" after the database has already changed.
+    const responseText = await response.text();
+    if (responseText.trim().length === 0) {
+      if (options.prefer?.toLowerCase().includes("return=minimal")) {
+        return undefined as T;
+      }
+      throw new Error(
+        "Supabase returned an empty response with HTTP " + response.status +
+          " for " + path.split("?")[0] + " where JSON was expected.",
+      );
+    }
+
+    try {
+      return JSON.parse(responseText) as T;
+    } catch {
+      throw new Error(
+        "Supabase returned a non-JSON response with HTTP " + response.status +
+          " for " + path.split("?")[0] + ". Response body and credentials were not logged.",
+      );
+    }
   }
 
   async listAuthUsers(): Promise<AuthUser[]> {
