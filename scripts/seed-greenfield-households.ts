@@ -248,9 +248,13 @@ class GreenfieldSeedApi {
     table: string,
     query: Record<string, string>,
     select = "*",
+    userToken?: string,
   ): Promise<T[]> {
     const params = new URLSearchParams({ select, ...query });
-    return await this.request<T[]>("/rest/v1/" + table + "?" + params.toString());
+    return await this.request<T[]>("/rest/v1/" + table + "?" + params.toString(), {
+      service: userToken === undefined,
+      token: userToken,
+    });
   }
 
   async patchProfile(userId: string, identity: {
@@ -413,11 +417,19 @@ async function ensureRouteAssignment(
   routeId: string,
   routeStopId: string,
 ): Promise<void> {
-  const rows = await api.rows<RouteAssignment>("child_route_assignments", {
-    school_id: "eq." + GREENFIELD_DEMO_SCHOOL_ID,
-    child_id: "eq." + childId,
-    active: "eq.true",
-  });
+  // This table intentionally exposes authenticated school-admin reads only;
+  // service_role has no direct table grant. Use the signed-in admin JWT so RLS
+  // authorizes this read, then keep the write behind the admin RPC below.
+  const rows = await api.rows<RouteAssignment>(
+    "child_route_assignments",
+    {
+      school_id: "eq." + GREENFIELD_DEMO_SCHOOL_ID,
+      child_id: "eq." + childId,
+      active: "eq.true",
+    },
+    "*",
+    adminToken,
+  );
   if (rows.length > 1) throw new Error("Multiple active route assignments exist for a demo child.");
   if (rows.length === 1 && rows[0].route_id === routeId && rows[0].route_stop_id === routeStopId) return;
   await api.rpc(adminToken, "assign_child_route_stop", {
