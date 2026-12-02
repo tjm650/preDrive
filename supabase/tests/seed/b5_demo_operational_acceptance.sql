@@ -5,14 +5,16 @@
 do $$
 declare
   v_school_id constant uuid := '10000000-0000-4000-8000-000000000001';
+  -- Preserve the child that existed before B5; acceptance below measures only the 64 B5 fixture children.
+  v_legacy_child_id constant uuid := 'b820c302-2110-416c-ba85-f1a05f514835';
 begin
-  if (select count(*) from public.children where school_id = v_school_id and status = 'active') <> 64 then
+  if (select count(*) from public.children where school_id = v_school_id and status = 'active' and id <> v_legacy_child_id) <> 64 then
     raise exception 'B5.3: expected exactly 64 active Greenfield children';
   end if;
 
   if exists (
     select 1 from public.class_groups g
-    left join public.children c on c.school_id = g.school_id and c.class_group_id = g.id and c.status = 'active'
+    left join public.children c on c.school_id = g.school_id and c.class_group_id = g.id and c.status = 'active' and c.id <> v_legacy_child_id
     where g.school_id = v_school_id
     group by g.id, g.name
     having
@@ -27,7 +29,7 @@ begin
     select count(*)
     from public.guardian_children gc
     join public.children c on c.id = gc.child_id and c.school_id = gc.school_id
-    where gc.school_id = v_school_id and gc.active and c.status = 'active'
+    where gc.school_id = v_school_id and gc.active and c.status = 'active' and c.id <> v_legacy_child_id
   ) <> 64 then
     raise exception 'B5.3: expected one active guardian link for every active child';
   end if;
@@ -35,7 +37,8 @@ begin
   if (
     select count(distinct gc.guardian_user_id)
     from public.guardian_children gc
-    where gc.school_id = v_school_id and gc.active
+    join public.children c on c.id = gc.child_id and c.school_id = gc.school_id
+    where gc.school_id = v_school_id and gc.active and c.id <> v_legacy_child_id
   ) <> 32 then
     raise exception 'B5.3: expected 32 active guardian household identities';
   end if;
@@ -63,7 +66,7 @@ begin
       on a.school_id = c.school_id and a.child_id = c.id and a.active
     left join public.route_stops s
       on s.id = a.route_stop_id and s.school_id = a.school_id and s.route_id = a.route_id and s.active
-    where c.school_id = v_school_id and c.status = 'active'
+    where c.school_id = v_school_id and c.status = 'active' and c.id <> v_legacy_child_id
     group by c.id
     having count(a.id) <> 1 or count(s.id) <> 1
   ) then
@@ -86,7 +89,7 @@ begin
     select count(*)
     from public.approved_collectors ac
     join public.children c on c.id = ac.child_id and c.school_id = ac.school_id
-    where ac.school_id = v_school_id and ac.active and c.status = 'active'
+    where ac.school_id = v_school_id and ac.active and c.status = 'active' and c.id <> v_legacy_child_id
   ) <> 128 then
     raise exception 'B5.3: expected exactly two active approved collectors per child';
   end if;
@@ -139,8 +142,9 @@ end;
 $$;
 
 select
-  (select count(*) from public.children where school_id = '10000000-0000-4000-8000-000000000001') as children,
-  (select count(distinct guardian_user_id) from public.guardian_children where school_id = '10000000-0000-4000-8000-000000000001' and active) as guardian_households,
+  (select count(*) from public.children where school_id = '10000000-0000-4000-8000-000000000001' and status = 'active') as total_active_children_including_preserved_legacy,
+  (select count(*) from public.children where school_id = '10000000-0000-4000-8000-000000000001' and status = 'active' and id <> 'b820c302-2110-416c-ba85-f1a05f514835') as seeded_active_children,
+  (select count(distinct gc.guardian_user_id) from public.guardian_children gc join public.children c on c.id = gc.child_id and c.school_id = gc.school_id where gc.school_id = '10000000-0000-4000-8000-000000000001' and gc.active and c.id <> 'b820c302-2110-416c-ba85-f1a05f514835') as seeded_guardian_households,
   (select count(*) from public.approved_collectors where school_id = '10000000-0000-4000-8000-000000000001' and active) as approved_collectors,
   (select count(*) from public.staff_members where school_id = '10000000-0000-4000-8000-000000000001' and active) as staff_members,
   (select count(*) from public.route_schedules where school_id = '10000000-0000-4000-8000-000000000001' and active) as route_schedules;
