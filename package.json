@@ -11,7 +11,7 @@
     "dev:mobile": "pnpm --filter @predrive/mobile start",
     "build:web": "pnpm --filter @predrive/web build",
     "typecheck": "pnpm -r typecheck",
-    "format:check": "prettier --check ."
+    "format:check": "node frontend/node_modules/prettier/bin/prettier.cjs --check ."
   },
   "devDependencies": {
     "prettier": "^3.6.2",

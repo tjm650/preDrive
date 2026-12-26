@@ -1,12 +1,13 @@
 export const colors = {
-  ink: "#0F2A43",
-  busYellow: "#F5B301",
-  canvas: "#F6F4EE",
-  surface: "transparent",
-  line: "#E5E1D6",
-  success: "#1E9E6A",
-  danger: "#D64545",
-  warning: "#E08A00",
-  info: "#2563A8",
+  ink: "#111827",
+  orange: "#F97316",
+  blue: "#2563EB",
+  canvas: "#F8FAFC",
+  surface: "#FFFFFF",
+  line: "#E2E8F0",
+  success: "#16804A",
+  danger: "#B42318",
+  warning: "#B45309",
+  info: "#2563EB",
 } as const;
 export type PreDriveColor = keyof typeof colors;

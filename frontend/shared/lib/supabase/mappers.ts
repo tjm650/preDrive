@@ -1,6 +1,16 @@
 import type {
-  Alert, Bus, Child, Incident, Invoice, InvoiceLineItem, Money, School,
-  StaffMember, Trip,
+  Alert,
+  Bus,
+  Child,
+  ChildTripRecord,
+  ClassGroup,
+  Incident,
+  Invoice,
+  InvoiceLineItem,
+  Money,
+  School,
+  StaffMember,
+  Trip,
 } from "../../types";
 import type { CurrencyCode } from "../../types/common";
 
@@ -51,8 +61,10 @@ function schoolId(row: DatabaseRow): string {
 
 export function mapSchool(row: DatabaseRow): School {
   const status = requiredString(row, "status");
-  if (!["pending", "active", "suspended"].includes(status)) throw new Error("Invalid database record");
-  if (requiredString(row, "timezone") !== "Africa/Harare") throw new Error("Invalid database record");
+  if (!["pending", "active", "suspended"].includes(status))
+    throw new Error("Invalid database record");
+  if (requiredString(row, "timezone") !== "Africa/Harare")
+    throw new Error("Invalid database record");
   return {
     ...timestamps(row),
     name: requiredString(row, "name"),
@@ -65,7 +77,8 @@ export function mapSchool(row: DatabaseRow): School {
 
 export function mapChild(row: DatabaseRow): Child {
   const status = requiredString(row, "status");
-  if (!["active", "inactive", "withdrawn"].includes(status)) throw new Error("Invalid database record");
+  if (!["active", "inactive", "withdrawn"].includes(status))
+    throw new Error("Invalid database record");
   return {
     ...timestamps(row),
     schoolId: schoolId(row),
@@ -86,9 +99,41 @@ export function mapChild(row: DatabaseRow): Child {
   };
 }
 
+export function mapChildTripRecord(row: DatabaseRow): ChildTripRecord {
+  const status = requiredString(row, "status");
+  if (!["pending", "on_board", "absent", "handed_over"].includes(status)) {
+    throw new Error("Invalid database record");
+  }
+  return {
+    ...timestamps(row),
+    schoolId: schoolId(row),
+    tripId: requiredString(row, "trip_id"),
+    childId: requiredString(row, "child_id"),
+    status: status as ChildTripRecord["status"],
+    confirmationPending: false,
+    ...(optionalString(row, "last_event_at")
+      ? { recordedAt: optionalString(row, "last_event_at") }
+      : {}),
+    ...(optionalString(row, "recorded_by")
+      ? { recordedBy: optionalString(row, "recorded_by") }
+      : {}),
+  };
+}
+
+export function mapClassGroup(row: DatabaseRow): ClassGroup {
+  return {
+    ...timestamps(row),
+    schoolId: schoolId(row),
+    name: requiredString(row, "name"),
+    ageRangeLabel: requiredString(row, "age_range_label"),
+    active: requiredBoolean(row, "active"),
+  };
+}
+
 export function mapStaffMember(row: DatabaseRow): StaffMember {
   const role = requiredString(row, "role");
-  if (!["supervisor", "driver", "teacher"].includes(role)) throw new Error("Invalid database record");
+  if (!["supervisor", "driver", "teacher"].includes(role))
+    throw new Error("Invalid database record");
   return {
     ...timestamps(row),
     schoolId: schoolId(row),
@@ -102,7 +147,8 @@ export function mapStaffMember(row: DatabaseRow): StaffMember {
 
 export function mapBus(row: DatabaseRow): Bus {
   const status = requiredString(row, "status");
-  if (!["active", "maintenance", "inactive"].includes(status)) throw new Error("Invalid database record");
+  if (!["active", "maintenance", "inactive"].includes(status))
+    throw new Error("Invalid database record");
   return {
     ...timestamps(row),
     schoolId: schoolId(row),
@@ -114,7 +160,9 @@ export function mapBus(row: DatabaseRow): Bus {
   };
 }
 
-function optionalCoordinate(value: unknown): { latitude: number; longitude: number } | undefined {
+function optionalCoordinate(
+  value: unknown,
+): { latitude: number; longitude: number } | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const location = value as DatabaseRow;
   const coordinates = location.coordinates;
@@ -184,8 +232,13 @@ export function mapRoute(row: DatabaseRow): import("../../types").TransportRoute
 export function mapTrip(row: DatabaseRow): Trip {
   const direction = requiredString(row, "direction");
   const status = requiredString(row, "status");
-  if (!["to_school", "from_school"].includes(direction)) throw new Error("Invalid database record");
-  if (!["scheduled", "active", "completed", "cancelled", "attention_required"].includes(status)) {
+  if (!["to_school", "from_school"].includes(direction))
+    throw new Error("Invalid database record");
+  if (
+    !["scheduled", "active", "completed", "cancelled", "attention_required"].includes(
+      status,
+    )
+  ) {
     throw new Error("Invalid database record");
   }
   const supervisorId = optionalString(row, "supervisor_id");
@@ -200,16 +253,22 @@ export function mapTrip(row: DatabaseRow): Trip {
     direction: direction as Trip["direction"],
     status: status as Trip["status"],
     scheduledAt: requiredString(row, "scheduled_at"),
-    ...(optionalString(row, "started_at") ? { startedAt: optionalString(row, "started_at") } : {}),
-    ...(optionalString(row, "ended_at") ? { endedAt: optionalString(row, "ended_at") } : {}),
+    ...(optionalString(row, "started_at")
+      ? { startedAt: optionalString(row, "started_at") }
+      : {}),
+    ...(optionalString(row, "ended_at")
+      ? { endedAt: optionalString(row, "ended_at") }
+      : {}),
   };
 }
 
 export function mapAlert(row: DatabaseRow): Alert {
   const severity = requiredString(row, "severity");
   const status = requiredString(row, "status");
-  if (!["info", "warning", "urgent"].includes(severity)) throw new Error("Invalid database record");
-  if (!["open", "acknowledged", "resolved"].includes(status)) throw new Error("Invalid database record");
+  if (!["info", "warning", "urgent"].includes(severity))
+    throw new Error("Invalid database record");
+  if (!["open", "acknowledged", "resolved"].includes(status))
+    throw new Error("Invalid database record");
   const recipientRows = row.alert_recipients;
   const recipientUserIds = Array.isArray(recipientRows)
     ? recipientRows.flatMap((item) => {
@@ -235,8 +294,10 @@ export function mapAlert(row: DatabaseRow): Alert {
 export function mapIncident(row: DatabaseRow): Incident {
   const severity = requiredString(row, "severity");
   const status = requiredString(row, "status");
-  if (!["low", "medium", "high", "critical"].includes(severity)) throw new Error("Invalid database record");
-  if (!["open", "investigating", "resolved"].includes(status)) throw new Error("Invalid database record");
+  if (!["low", "medium", "high", "critical"].includes(severity))
+    throw new Error("Invalid database record");
+  if (!["open", "investigating", "resolved"].includes(status))
+    throw new Error("Invalid database record");
   return {
     ...timestamps(row),
     schoolId: schoolId(row),
@@ -244,8 +305,12 @@ export function mapIncident(row: DatabaseRow): Incident {
     description: requiredString(row, "description"),
     severity: severity as Incident["severity"],
     status: status as Incident["status"],
-    ...(optionalString(row, "trip_id") ? { tripId: optionalString(row, "trip_id") } : {}),
-    ...(optionalString(row, "child_id") ? { childId: optionalString(row, "child_id") } : {}),
+    ...(optionalString(row, "trip_id")
+      ? { tripId: optionalString(row, "trip_id") }
+      : {}),
+    ...(optionalString(row, "child_id")
+      ? { childId: optionalString(row, "child_id") }
+      : {}),
     reportedBy: requiredString(row, "reported_by"),
     occurredAt: requiredString(row, "occurred_at"),
   };
@@ -253,20 +318,24 @@ export function mapIncident(row: DatabaseRow): Incident {
 
 function moneyFromMinor(minor: unknown, currency: CurrencyCode): Money {
   const amount = typeof minor === "number" ? minor : Number(minor);
-  if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("Invalid database record");
+  if (!Number.isSafeInteger(amount) || amount < 0)
+    throw new Error("Invalid database record");
   return { amount: amount / 100, currency };
 }
 
 export function mapInvoice(row: DatabaseRow): Invoice {
   const status = requiredString(row, "status");
-  if (!["draft", "issued", "partially_paid", "paid", "overdue", "void"].includes(status)) {
+  if (
+    !["draft", "issued", "partially_paid", "paid", "overdue", "void"].includes(status)
+  ) {
     throw new Error("Invalid database record");
   }
   const currency = requiredCurrency(row, "currency");
   const lines = row.invoice_lines;
   const items: InvoiceLineItem[] = Array.isArray(lines)
     ? lines.map((item) => {
-        if (typeof item !== "object" || item === null) throw new Error("Invalid database record");
+        if (typeof item !== "object" || item === null)
+          throw new Error("Invalid database record");
         const line = item as DatabaseRow;
         return {
           id: requiredString(line, "id"),

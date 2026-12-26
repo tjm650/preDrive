@@ -1,5 +1,12 @@
 # preDrive frontend handoff
 
+> **Current backend integration source:** this handoff is a historical snapshot
+> and contains outdated status notes below. Use
+> [BACKEND-INTEGRATION-ARCHITECTURE.md](./BACKEND-INTEGRATION-ARCHITECTURE.md)
+> and [API-CONTRACT.md](./API-CONTRACT.md) for the current shared API surface,
+> implementation map, and backend gaps. Do not treat the old migration counts
+> or integration status in this file as current.
+
 ## Scope and decisions
 
 The frontend is a pnpm monorepo with a shared TypeScript package, a Next.js Pages Router school dashboard/marketing site, and an Expo SDK 54 application using Expo Router. The Pages Router is the deliberate implementation choice for this repository, overriding the original brief's App Router reference.

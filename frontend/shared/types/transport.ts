@@ -3,8 +3,11 @@ import type { RouteGeometry } from "./route-geometry";
 
 export type BusStatus = "active" | "maintenance" | "inactive";
 export type RouteStatus = "active" | "inactive";
-export type TripStatus = "scheduled" | "active" | "completed" | "cancelled" | "attention_required";
+export type TripStatus =
+  "scheduled" | "active" | "completed" | "cancelled" | "attention_required";
 export type TripDirection = "to_school" | "from_school";
+export type DelayReason =
+  "traffic" | "vehicle_issue" | "road_closure" | "weather" | "other";
 
 export interface Bus extends SchoolOwnedRecord {
   registrationNumber: string;

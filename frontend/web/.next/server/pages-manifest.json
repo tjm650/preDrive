@@ -1,0 +1,20 @@
+{
+  "/_app": "pages/_app.js",
+  "/_document": "pages/_document.js",
+  "/admin/[section]": "pages/admin/[section].html",
+  "/403": "pages/403.html",
+  "/admin/finance": "pages/admin/finance.html",
+  "/admin/children": "pages/admin/children.html",
+  "/admin/fleet": "pages/admin/fleet.html",
+  "/admin/reports": "pages/admin/reports.html",
+  "/admin": "pages/admin.html",
+  "/admin/journeys": "pages/admin/journeys.html",
+  "/admin/safety": "pages/admin/safety.html",
+  "/admin/settings": "pages/admin/settings.html",
+  "/signin": "pages/signin.html",
+  "/_error": "pages/_error.js",
+  "/admin/staff": "pages/admin/staff.html",
+  "/forgot-password": "pages/forgot-password.html",
+  "/": "pages/index.html",
+  "/404": "pages/404.html"
+}

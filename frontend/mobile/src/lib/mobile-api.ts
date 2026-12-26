@@ -4,6 +4,7 @@ import {
   type SupabaseReadClient,
   type SupabaseRpcClient,
 } from "@predrive/shared/supabase";
+import type { LanguageCode } from "@predrive/shared/types";
 import { mobileSupabase } from "./supabase/client";
 import { mobileSupabaseRuntime } from "./supabase/runtime";
 
@@ -13,8 +14,7 @@ import { mobileSupabaseRuntime } from "./supabase/runtime";
  * client. Database RLS remains the authorization boundary.
  */
 const dataClient = mobileSupabase as unknown as
-  | (SupabaseReadClient & SupabaseRpcClient & SupabaseMutationClient)
-  | null;
+  (SupabaseReadClient & SupabaseRpcClient & SupabaseMutationClient) | null;
 
 export const mobilePreDriveApi =
   mobileSupabase && mobileSupabaseRuntime && dataClient
@@ -31,6 +31,62 @@ export type GuardianArrivalRadius = 500 | 1000 | 2000;
 export interface GuardianNotificationPreference {
   childId: string;
   radiusMeters: GuardianArrivalRadius;
+}
+
+const notificationLanguages: readonly LanguageCode[] = ["en", "sn", "nd"];
+
+/** Reads the signed-in user's notification language from their own profile. */
+export async function getNotificationLanguage(): Promise<LanguageCode> {
+  if (!mobileSupabase) {
+    throw new Error("The secure school connection is not configured.");
+  }
+
+  const { data: authData, error: authError } = await mobileSupabase.auth.getUser();
+  if (authError || !authData.user) {
+    throw new Error("Sign in to load your notification language.");
+  }
+
+  const { data, error } = await mobileSupabase
+    .from("profiles")
+    .select("language")
+    .eq("id", authData.user.id)
+    .maybeSingle();
+
+  if (error || !data) {
+    throw new Error("Your notification language could not be loaded.");
+  }
+
+  if (!notificationLanguages.includes(data.language as LanguageCode)) {
+    throw new Error("Your profile has an unsupported notification language.");
+  }
+
+  return data.language as LanguageCode;
+}
+
+/** Updates only the authenticated user's notification-language profile field. */
+export async function setNotificationLanguage(language: LanguageCode): Promise<void> {
+  if (!mobileSupabase) {
+    throw new Error("The secure school connection is not configured.");
+  }
+  if (!notificationLanguages.includes(language)) {
+    throw new Error("Choose a supported notification language.");
+  }
+
+  const { data: authData, error: authError } = await mobileSupabase.auth.getUser();
+  if (authError || !authData.user) {
+    throw new Error("Sign in to save your notification language.");
+  }
+
+  const { data, error } = await mobileSupabase
+    .from("profiles")
+    .update({ language })
+    .eq("id", authData.user.id)
+    .select("id")
+    .single();
+
+  if (error || data?.id !== authData.user.id) {
+    throw new Error("Your notification language could not be saved.");
+  }
 }
 
 /** Reads only the signed-in guardian's rows; RLS is the visibility boundary. */

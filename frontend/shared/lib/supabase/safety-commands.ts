@@ -24,7 +24,8 @@ export class SupabaseSafetyCommandAdapter {
 
   async createIncident(input: CreateIncidentInput): Promise<ApiResult<Incident>> {
     const schoolId = this.getActiveSchoolId();
-    if (!schoolId) return validation("Sign in and select a school before reporting an incident.");
+    if (!schoolId)
+      return validation("Sign in and select a school before reporting an incident.");
     if (
       input.title.trim().length < 2 ||
       input.title.trim().length > 160 ||
@@ -36,21 +37,25 @@ export class SupabaseSafetyCommandAdapter {
     }
 
     try {
-      const { data: incidentId, error } = await this.client.rpc<string>("create_incident", {
-        p_school_id: schoolId,
-        p_title: input.title.trim(),
-        p_description: input.description.trim(),
-        p_severity: input.severity,
-        p_trip_id: input.tripId ?? null,
-        p_child_id: input.childId ?? null,
-      });
+      const { data: incidentId, error } = await this.client.rpc<string>(
+        "create_incident",
+        {
+          p_school_id: schoolId,
+          p_title: input.title.trim(),
+          p_description: input.description.trim(),
+          p_severity: input.severity,
+          p_trip_id: input.tripId ?? null,
+          p_child_id: input.childId ?? null,
+        },
+      );
       if (error) return { ok: false, error: toSupabaseApiError(error) };
       if (typeof incidentId !== "string" || !incidentId.trim()) {
         return {
           ok: false,
           error: {
             code: "UNAVAILABLE",
-            message: "The incident was submitted but could not be confirmed. Refresh before retrying.",
+            message:
+              "The incident was submitted but could not be confirmed. Refresh before retrying.",
             retryable: false,
           },
         };
@@ -61,6 +66,7 @@ export class SupabaseSafetyCommandAdapter {
         "incidents",
         "id,school_id,title,description,severity,status,trip_id,child_id,reported_by,occurred_at,created_at,updated_at",
         incidentId,
+        { schoolId },
       );
       if (!result.ok) return result;
       try {
@@ -70,7 +76,8 @@ export class SupabaseSafetyCommandAdapter {
           ok: false,
           error: {
             code: "UNAVAILABLE",
-            message: "The incident was submitted but could not be loaded. Refresh before retrying.",
+            message:
+              "The incident was submitted but could not be loaded. Refresh before retrying.",
             retryable: false,
           },
         };

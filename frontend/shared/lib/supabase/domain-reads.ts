@@ -3,16 +3,21 @@ import type {
   Alert,
   Bus,
   Child,
+  TripChildManifestEntry,
+  ClassGroup,
   Incident,
   Invoice,
   School,
   StaffMember,
+  TeacherClassroomRegister,
   TransportRoute,
   Trip,
 } from "../../types";
 import {
   mapBus,
   mapChild,
+  mapChildTripRecord,
+  mapClassGroup,
   mapSchool,
   mapStaffMember,
   mapTrip,
@@ -22,6 +27,7 @@ import {
 import {
   selectOne,
   selectPage,
+  type ReadPageOptions,
   type SupabaseReadClient,
 } from "./read";
 
@@ -29,6 +35,8 @@ const SCHOOL_COLUMNS =
   "id,name,status,address,timezone,indicative_zig_per_usd,created_at,updated_at";
 const CHILD_COLUMNS =
   "id,school_id,first_name,last_name,date_of_birth,class_group_id,status,profile_image_path,created_at,updated_at,class_groups(name)";
+const CLASS_GROUP_COLUMNS =
+  "id,school_id,name,age_range_label,active,created_at,updated_at";
 const STAFF_COLUMNS =
   "id,school_id,user_id,full_name,role,phone,active,created_at,updated_at";
 const BUS_COLUMNS =
@@ -37,6 +45,8 @@ const ROUTE_COLUMNS =
   "id,school_id,name,code,status,assigned_bus_id,created_at,updated_at,route_stops(id,name,address,stop_order,location,active)";
 const TRIP_COLUMNS =
   "id,school_id,route_id,bus_id,supervisor_id,driver_id,direction,status,scheduled_at,started_at,ended_at,created_at,updated_at";
+const TRIP_CHILD_COLUMNS =
+  "id,school_id,trip_id,child_id,status,recorded_by,last_event_at,created_at,updated_at,children!trip_children_child_school_fkey(id,school_id,first_name,last_name,date_of_birth,class_group_id,status,profile_image_path,created_at,updated_at,class_groups(name))";
 
 function rlsReadUnavailable<T>(domain: string): ApiResult<T> {
   return {
@@ -92,12 +102,22 @@ function mapOne<T>(
   }
 }
 
+function activeSchoolRequired<T>(): ApiResult<T> {
+  return {
+    ok: false,
+    error: {
+      code: "UNAUTHENTICATED",
+      message: "Sign in and select a school to continue.",
+      retryable: false,
+    },
+  };
+}
+
 /**
  * Read-only domain adapter foundation.
  *
- * All requests use the injected, user-authenticated Supabase client. No
- * school_id filter is accepted from callers: tenant visibility is enforced
- * by the user's JWT and database RLS policies.
+ * All requests use the injected, user-authenticated Supabase client and are
+ * scoped to the runtime's active school. Database RLS remains authoritative.
  *
  * Write operations and domain reads whose database-to-contract mapping is
  * not yet verified are intentionally not exposed here.
@@ -107,6 +127,22 @@ export class SupabaseDomainReadAdapter {
     private readonly client: SupabaseReadClient,
     private readonly getActiveSchoolId: () => string | null,
   ) {}
+
+  private async listSchoolPage<T>(
+    request: PageRequest,
+    options: Omit<ReadPageOptions, "schoolId">,
+    mapper: (row: DatabaseRow) => T,
+  ): Promise<ApiResult<PageResult<T>>> {
+    const schoolId = this.getActiveSchoolId();
+    if (!schoolId) return activeSchoolRequired();
+
+    const result = await selectPage<DatabaseRow>(
+      this.client,
+      { ...options, schoolId },
+      request,
+    );
+    return result.ok ? mapPage(result.data, mapper) : result;
+  }
 
   async getCurrentSchool(): Promise<ApiResult<School>> {
     const schoolId = this.getActiveSchoolId();
@@ -130,112 +166,153 @@ export class SupabaseDomainReadAdapter {
     return mapOne(result, mapSchool);
   }
 
-  async listChildren(
-    request: PageRequest,
-  ): Promise<ApiResult<PageResult<Child>>> {
-    const result = await selectPage<DatabaseRow>(
-      this.client,
+  async listChildren(request: PageRequest): Promise<ApiResult<PageResult<Child>>> {
+    return this.listSchoolPage(
+      request,
       {
         table: "children",
         columns: CHILD_COLUMNS,
         orderBy: "last_name",
         ascending: true,
       },
-      request,
+      mapChild,
     );
-    return result.ok ? mapPage(result.data, mapChild) : result;
   }
 
   async getChild(childId: string): Promise<ApiResult<Child>> {
+    const schoolId = this.getActiveSchoolId();
+    if (!schoolId) return activeSchoolRequired();
+
     const result = await selectOne<DatabaseRow>(
       this.client,
       "children",
       CHILD_COLUMNS,
       childId,
+      { schoolId },
     );
     return mapOne(result, mapChild);
   }
 
-  async listStaff(
+  async listClassGroups(
     request: PageRequest,
-  ): Promise<ApiResult<PageResult<StaffMember>>> {
-    const result = await selectPage<DatabaseRow>(
-      this.client,
+  ): Promise<ApiResult<PageResult<ClassGroup>>> {
+    return this.listSchoolPage(
+      request,
+      {
+        table: "class_groups",
+        columns: CLASS_GROUP_COLUMNS,
+        orderBy: "name",
+        ascending: true,
+      },
+      mapClassGroup,
+    );
+  }
+
+  async getTeacherRegister(): Promise<ApiResult<TeacherClassroomRegister>> {
+    return rlsReadUnavailable("Teacher classroom assignment");
+  }
+
+  async listStaff(request: PageRequest): Promise<ApiResult<PageResult<StaffMember>>> {
+    return this.listSchoolPage(
+      request,
       {
         table: "staff_members",
         columns: STAFF_COLUMNS,
         orderBy: "full_name",
         ascending: true,
       },
-      request,
+      mapStaffMember,
     );
-    return result.ok ? mapPage(result.data, mapStaffMember) : result;
   }
 
-  async listBuses(
-    request: PageRequest,
-  ): Promise<ApiResult<PageResult<Bus>>> {
-    const result = await selectPage<DatabaseRow>(
-      this.client,
+  async listBuses(request: PageRequest): Promise<ApiResult<PageResult<Bus>>> {
+    return this.listSchoolPage(
+      request,
       {
         table: "buses",
         columns: BUS_COLUMNS,
         orderBy: "registration_number",
         ascending: true,
       },
-      request,
+      mapBus,
     );
-    return result.ok ? mapPage(result.data, mapBus) : result;
   }
 
   async listRoutes(
     request: PageRequest,
   ): Promise<ApiResult<PageResult<TransportRoute>>> {
-    const result = await selectPage<DatabaseRow>(
-      this.client,
+    return this.listSchoolPage(
+      request,
       {
         table: "transport_routes",
         columns: ROUTE_COLUMNS,
         orderBy: "name",
         ascending: true,
       },
-      request,
+      mapRoute,
     );
-    return result.ok ? mapPage(result.data, mapRoute) : result;
   }
 
-  async listIncidents(
-    _request: PageRequest,
-  ): Promise<ApiResult<PageResult<Incident>>> {
+  async listIncidents(_request: PageRequest): Promise<ApiResult<PageResult<Incident>>> {
     return rlsReadUnavailable("Incident");
   }
 
-  async listTrips(
-    request: PageRequest,
-  ): Promise<ApiResult<PageResult<Trip>>> {
-    const result = await selectPage<DatabaseRow>(
-      this.client,
+  async listTrips(request: PageRequest): Promise<ApiResult<PageResult<Trip>>> {
+    return this.listSchoolPage(
+      request,
       {
         table: "trips",
         columns: TRIP_COLUMNS,
         orderBy: "scheduled_at",
         ascending: false,
       },
-      request,
+      mapTrip,
     );
-    return result.ok ? mapPage(result.data, mapTrip) : result;
   }
 
-  async listInvoices(
-    _request: PageRequest,
-  ): Promise<ApiResult<PageResult<Invoice>>> {
+  async listChildManifest(
+    tripId: string,
+    request: PageRequest,
+  ): Promise<ApiResult<PageResult<TripChildManifestEntry>>> {
+    if (!tripId.trim()) {
+      return {
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "Select an assigned trip to load its child manifest.",
+          retryable: false,
+        },
+      };
+    }
+
+    const result = await this.listSchoolPage(
+      request,
+      {
+        table: "trip_children",
+        columns: TRIP_CHILD_COLUMNS,
+        orderBy: "created_at",
+        ascending: true,
+        filters: [{ column: "trip_id", value: tripId }],
+      },
+      (row) => {
+        const child = row.children;
+        if (typeof child !== "object" || child === null || Array.isArray(child)) {
+          throw new Error("Invalid trip child record");
+        }
+        return {
+          child: mapChild(child as DatabaseRow),
+          record: mapChildTripRecord(row),
+        };
+      },
+    );
+    return result;
+  }
+
+  async listInvoices(_request: PageRequest): Promise<ApiResult<PageResult<Invoice>>> {
     return rlsReadUnavailable("Invoice");
   }
 
-  async listAlerts(
-    _request: PageRequest,
-  ): Promise<ApiResult<PageResult<Alert>>> {
+  async listAlerts(_request: PageRequest): Promise<ApiResult<PageResult<Alert>>> {
     return rlsReadUnavailable("Alert");
   }
-
 }

@@ -16,7 +16,7 @@ export function ActionButton({
 }: Props) {
   const palette = {
     primary: [colors.ink, colors.ink, colors.surface],
-    secondary: [colors.busYellow, colors.busYellow, colors.ink],
+    secondary: [colors.orange, colors.orange, colors.ink],
     outline: [colors.surface, colors.line, colors.ink],
     danger: [colors.danger, colors.danger, colors.surface],
   }[variant] as [string, string, string];
@@ -39,7 +39,7 @@ export function ActionButton({
       {loading ? (
         <ActivityIndicator color={palette[2]} />
       ) : (
-        <Text style={[styles.label, { color:"#ffffff" }]}>{label}</Text>
+        <Text style={[styles.label, { color: palette[2] }]}>{label}</Text>
       )}
     </Pressable>
   );

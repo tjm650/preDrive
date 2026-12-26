@@ -22,7 +22,7 @@ export interface MobileAuthCopy {
   resetUnavailableTitle: string;
   resetUnavailableDescription: string;
   brandDescription: string;
-  languageLabel: string;
+  tripPrivacy: string;
 }
 const copy: Record<LanguageCode, MobileAuthCopy> = {
   en: {
@@ -50,7 +50,7 @@ const copy: Record<LanguageCode, MobileAuthCopy> = {
     resetUnavailableDescription:
       "No reset email has been sent. Password recovery will be enabled when the authentication service is connected.",
     brandDescription: "School transport safety",
-    languageLabel: "Language",
+    tripPrivacy: "Bus location is shared only while an approved trip is active.",
   },
   sn: {
     signInTitle: "Tinokugamuchirai zvakare",
@@ -77,7 +77,8 @@ const copy: Record<LanguageCode, MobileAuthCopy> = {
     resetUnavailableDescription:
       "Hapana email yekuchinja pasiwedhi yatumirwa. Sevhisi iyi ichavhurwa kana yabatanidzwa.",
     brandDescription: "Kuchengetedzwa kwevana parwendo rwechikoro",
-    languageLabel: "Mutauro",
+    tripPrivacy:
+      "Nzvimbo yebhazi inoratidzwa chete parwendo rwakatenderwa rwuri kuenderera.",
   },
   nd: {
     signInTitle: "Siyakwamukela futhi",
@@ -105,7 +106,8 @@ const copy: Record<LanguageCode, MobileAuthCopy> = {
     resetUnavailableDescription:
       "Akukho imeyili yokulungisa iphasiwedi ethunyelweyo. Isevisi le izavulwa nxa isixhunyiwe.",
     brandDescription: "Ukuphepha kwabantwana ohambweni lwesikolo",
-    languageLabel: "Ulimi",
+    tripPrivacy:
+      "Indawo yebhasi iboniswa kuphela ngesikhathi sohambo oluvunyiweyo oluqhubekayo.",
   },
 };
 export function getMobileAuthCopy(language: LanguageCode = "en"): MobileAuthCopy {

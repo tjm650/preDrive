@@ -4,6 +4,7 @@ import type {
   CreateBusInput,
   CreateChildInput,
   CreateIncidentInput,
+  RecordClassAttendanceInput,
   CreateTransportRouteInput,
   UpdateBusInput,
   UpdateSchoolSettingsInput,
@@ -81,6 +82,8 @@ export class SupabaseAdapter implements PreDriveApi {
   readonly auth: PreDriveApi["auth"];
   readonly school: PreDriveApi["school"];
   readonly children: PreDriveApi["children"];
+  readonly classGroups: PreDriveApi["classGroups"];
+  readonly classroom: PreDriveApi["classroom"];
   readonly staff: PreDriveApi["staff"];
   readonly transport: PreDriveApi["transport"];
   readonly safety: PreDriveApi["safety"];
@@ -103,7 +106,10 @@ export class SupabaseAdapter implements PreDriveApi {
     this.getActiveSchoolId = getActiveSchoolId;
     this.reads = new SupabaseDomainReadAdapter(input.readClient, getActiveSchoolId);
     this.trips = new SupabaseTripCommandAdapter(input.rpcClient, getActiveSchoolId);
-    this.collectors = new SupabaseCollectorReadAdapter(input.rpcClient, getActiveSchoolId);
+    this.collectors = new SupabaseCollectorReadAdapter(
+      input.rpcClient,
+      getActiveSchoolId,
+    );
     this.safetyCommands = new SupabaseSafetyCommandAdapter(
       input.rpcClient,
       getActiveSchoolId,
@@ -125,30 +131,54 @@ export class SupabaseAdapter implements PreDriveApi {
       update: (childId, data) =>
         this.updateChild(input.mutationClient, input.readClient, childId, data),
     };
+    this.classGroups = {
+      list: (request) => this.reads.listClassGroups(request),
+    };
+    this.classroom = {
+      getTeacherRegister: () => this.reads.getTeacherRegister(),
+      recordAttendance: async (_input: RecordClassAttendanceInput) =>
+        unavailable<void>(
+          "Class attendance writes require an authenticated, class-assignment-aware school service. No attendance record was changed.",
+        ),
+    };
     this.staff = {
       list: (request) => this.reads.listStaff(request),
     };
     this.transport = {
       listBuses: (request) => this.reads.listBuses(request),
       createBus: async (_data: CreateBusInput) =>
-        unavailable<Bus>("Bus creation requires the pending audited bus-management RPC."),
+        unavailable<Bus>(
+          "Bus creation requires the pending audited bus-management RPC.",
+        ),
       updateBus: async (_busId: string, _data: UpdateBusInput) =>
         unavailable<Bus>("Bus updates require the pending audited bus-management RPC."),
       listRoutes: (request) => this.reads.listRoutes(request),
       createRoute: async (_data: CreateTransportRouteInput) =>
-        unavailable<TransportRoute>("Route creation requires the pending transactional route-and-stops RPC."),
+        unavailable<TransportRoute>(
+          "Route creation requires the pending transactional route-and-stops RPC.",
+        ),
       updateRoute: async (_routeId: string, _data: UpdateTransportRouteInput) =>
-        unavailable<TransportRoute>("Route updates require the pending transactional route-and-stops RPC."),
+        unavailable<TransportRoute>(
+          "Route updates require the pending transactional route-and-stops RPC.",
+        ),
       listTrips: (request) => this.reads.listTrips(request),
       startTrip: (data) => this.trips.startTrip(data),
+      endTrip: (data) => this.trips.endTrip(data),
+      reportTripDelay: (data) => this.trips.reportTripDelay(data),
+      completeVehicleCheck: (data) => this.trips.completeVehicleCheck(data),
+      recordBusPosition: (data) => this.trips.recordBusPosition(data),
+      listChildManifest: (tripId, request) =>
+        this.reads.listChildManifest(tripId, request),
       recordChildStatus: (data) => this.trips.recordChildStatus(data),
       verifyHandover: (data) => this.trips.verifyHandover(data),
-      listApprovedCollectors: (childId) => this.collectors.listApprovedCollectors(childId),
+      listApprovedCollectors: (childId) =>
+        this.collectors.listApprovedCollectors(childId),
     };
     this.safety = {
       listAlerts: (request) => this.reads.listAlerts(request),
       listIncidents: (request) => this.reads.listIncidents(request),
-      createIncident: (data: CreateIncidentInput) => this.safetyCommands.createIncident(data),
+      createIncident: (data: CreateIncidentInput) =>
+        this.safetyCommands.createIncident(data),
       raiseSos: (data) => this.trips.raiseSos(data),
     };
     this.finance = {
@@ -175,7 +205,8 @@ export class SupabaseAdapter implements PreDriveApi {
       return validation("Check the child's name, date of birth and class.");
     }
     const activeSchoolId = this.getActiveSchoolId();
-    if (!activeSchoolId) return validation("Sign in and select a school before adding a child.");
+    if (!activeSchoolId)
+      return validation("Sign in and select a school before adding a child.");
 
     try {
       const { data, error } = await rpcClient.rpc<string>("create_child", {
@@ -187,16 +218,23 @@ export class SupabaseAdapter implements PreDriveApi {
       });
       if (error) return { ok: false, error: toSupabaseApiError(error) };
       if (typeof data !== "string" || !data.trim()) {
-        return unavailable("The child record could not be confirmed. Refresh before retrying.");
+        return unavailable(
+          "The child record could not be confirmed. Refresh before retrying.",
+        );
       }
       const result = await selectOne<DatabaseRow>(
         readClient,
         "children",
         "id,school_id,first_name,last_name,date_of_birth,class_group_id,status,profile_image_path,created_at,updated_at",
         data,
+        { schoolId: activeSchoolId },
       );
       if (!result.ok) return result;
-      return mapRecord(result.data, mapChild, "The child could not be found after creation.");
+      return mapRecord(
+        result.data,
+        mapChild,
+        "The child could not be found after creation.",
+      );
     } catch (error) {
       return { ok: false, error: toSupabaseApiError(error) };
     }
@@ -207,7 +245,8 @@ export class SupabaseAdapter implements PreDriveApi {
     input: UpdateSchoolSettingsInput,
   ): Promise<ApiResult<School>> {
     const schoolId = this.getActiveSchoolId();
-    if (!schoolId) return validation("Sign in and select a school before updating school settings.");
+    if (!schoolId)
+      return validation("Sign in and select a school before updating school settings.");
     if (
       input.name.trim().length < 2 ||
       input.name.trim().length > 160 ||
@@ -228,7 +267,9 @@ export class SupabaseAdapter implements PreDriveApi {
           indicative_zig_per_usd: input.indicativeZigPerUsd,
         })
         .eq("id", schoolId)
-        .select("id,name,status,address,timezone,indicative_zig_per_usd,created_at,updated_at")
+        .select(
+          "id,name,status,address,timezone,indicative_zig_per_usd,created_at,updated_at",
+        )
         .maybeSingle();
       if (error) return { ok: false, error: toSupabaseApiError(error) };
       return mapRecord(data, mapSchool, "The school settings could not be found.");
@@ -244,6 +285,9 @@ export class SupabaseAdapter implements PreDriveApi {
     input: Partial<CreateChildInput>,
   ): Promise<ApiResult<Child>> {
     if (!childId.trim()) return validation("A valid child is required.");
+    const activeSchoolId = this.getActiveSchoolId();
+    if (!activeSchoolId)
+      return validation("Sign in and select a school before updating a child.");
     const values: Record<string, unknown> = {};
     if (input.firstName !== undefined) {
       if (input.firstName.trim().length < 1 || input.firstName.trim().length > 100) {
@@ -258,7 +302,10 @@ export class SupabaseAdapter implements PreDriveApi {
       values.last_name = input.lastName.trim();
     }
     if (input.dateOfBirth !== undefined) {
-      if (!Number.isFinite(Date.parse(input.dateOfBirth)) || Date.parse(input.dateOfBirth) > Date.now()) {
+      if (
+        !Number.isFinite(Date.parse(input.dateOfBirth)) ||
+        Date.parse(input.dateOfBirth) > Date.now()
+      ) {
         return validation("The child's date of birth is invalid.");
       }
       values.date_of_birth = input.dateOfBirth;
@@ -273,6 +320,7 @@ export class SupabaseAdapter implements PreDriveApi {
         "children",
         "id,school_id,first_name,last_name,date_of_birth,class_group_id,status,profile_image_path,created_at,updated_at",
         childId,
+        { schoolId: activeSchoolId },
       );
       if (!result.ok) return result;
       return mapRecord(result.data, mapChild, "The child could not be found.");
@@ -283,13 +331,19 @@ export class SupabaseAdapter implements PreDriveApi {
         .from("children")
         .update(values)
         .eq("id", childId)
-        .select("id,school_id,first_name,last_name,date_of_birth,class_group_id,status,profile_image_path,created_at,updated_at")
+        .eq("school_id", activeSchoolId)
+        .select(
+          "id,school_id,first_name,last_name,date_of_birth,class_group_id,status,profile_image_path,created_at,updated_at",
+        )
         .maybeSingle();
       if (error) return { ok: false, error: toSupabaseApiError(error) };
-      return mapRecord(data, mapChild, "The child could not be found or you do not have permission to update it.");
+      return mapRecord(
+        data,
+        mapChild,
+        "The child could not be found or you do not have permission to update it.",
+      );
     } catch (error) {
       return { ok: false, error: toSupabaseApiError(error) };
     }
   }
-
 }

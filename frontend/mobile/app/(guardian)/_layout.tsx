@@ -8,6 +8,7 @@ import {
   WalletCards,
 } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "@predrive/shared/tokens";
 import { RoleAccessGate } from "../../src/auth/role-access-gate";
 
 const tabIcons = {
@@ -26,7 +27,7 @@ export default function GuardianLayout() {
       <Tabs
         screenOptions={({ route }) => ({
           headerShown: false,
-          tabBarActiveTintColor: "#0F2A43",
+          tabBarActiveTintColor: colors.ink,
           tabBarInactiveTintColor: "#647587",
           tabBarLabelStyle: {
             fontSize: 11,
@@ -50,8 +51,8 @@ export default function GuardianLayout() {
             height: 64 + insets.bottom,
             paddingTop: 7,
             paddingBottom: Math.max(insets.bottom, 8),
-            borderTopColor: "#E5E1D6",
-            backgroundColor: "#FFFFFF",
+            borderTopColor: colors.line,
+            backgroundColor: colors.surface,
           },
         })}
       >

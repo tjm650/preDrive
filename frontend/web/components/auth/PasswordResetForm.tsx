@@ -70,7 +70,7 @@ export function PasswordResetForm({
         {copy.sendResetLink}
       </Button>
       {message ? (
-        <p role="status" className="rounded-lg border border-warning bg-[#FFF8E8] p-3 text-sm leading-5 text-ink">
+        <p role="status" className="rounded-lg border border-warning bg-orange-50 p-3 text-sm leading-5 text-ink">
           {message}
         </p>
       ) : null}

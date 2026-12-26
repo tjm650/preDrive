@@ -1,10 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isDevPreviewEnabled } from "./lib/dev-preview";
 
 const SESSION_MODE_COOKIE = "predrive-session-mode";
 const PERSISTENT_SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 export async function middleware(request: NextRequest) {
+  if (isDevPreviewEnabled) return NextResponse.next();
+
   const pathname = request.nextUrl.pathname;
   const isHome = pathname === "/";
   const isSignIn = pathname === "/signin";
@@ -19,8 +22,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const keepSignedIn =
-    request.cookies.get(SESSION_MODE_COOKIE)?.value === "persistent";
+  const keepSignedIn = request.cookies.get(SESSION_MODE_COOKIE)?.value === "persistent";
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, key, {
@@ -88,15 +90,6 @@ export async function middleware(request: NextRequest) {
         });
         return redirect;
       }
-    }
-
-    if (isHome) {
-      const signIn = new URL("/signin", request.url);
-      const redirect = NextResponse.redirect(signIn);
-      response.cookies.getAll().forEach((cookie) => {
-        redirect.cookies.set(cookie);
-      });
-      return redirect;
     }
 
     return response;

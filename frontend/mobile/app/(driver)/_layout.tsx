@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "@predrive/shared/tokens";
 import { RoleAccessGate } from "../../src/auth/role-access-gate";
 
 export default function DriverLayout() {
@@ -10,7 +11,7 @@ export default function DriverLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: "#0F2A43",
+          tabBarActiveTintColor: colors.ink,
           tabBarInactiveTintColor: "#647587",
           tabBarStyle: {
             height: 64 + insets.bottom,

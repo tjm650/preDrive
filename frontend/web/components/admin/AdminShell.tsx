@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { Menu } from "lucide-react";
 import { AdminSidebar } from "./AdminSidebar";
 import { getWebApi } from "../../lib/api";
+import { isDevPreviewEnabled } from "../../lib/dev-preview";
 
 type AccessState = "checking" | "allowed" | "denied";
 
@@ -18,7 +19,9 @@ export function AdminShell({
   userName?: string;
 }) {
   const router = useRouter();
-  const [access, setAccess] = useState<AccessState>("checking");
+  const [access, setAccess] = useState<AccessState>(
+    isDevPreviewEnabled ? "allowed" : "checking",
+  );
   const [showSessionVerification, setShowSessionVerification] = useState(false);
   const [sessionSchoolName, setSessionSchoolName] = useState(schoolName);
   const [sessionUserName, setSessionUserName] = useState(userName);
@@ -39,6 +42,8 @@ export function AdminShell({
   }, []);
 
   useEffect(() => {
+    if (isDevPreviewEnabled) return;
+
     let active = true;
 
     async function verifySession() {
@@ -52,9 +57,7 @@ export function AdminShell({
         }
 
         const membership = result.data.memberships.find(
-          (item) =>
-            item.schoolId === result.data?.activeSchool?.id &&
-            item.active,
+          (item) => item.schoolId === result.data?.activeSchool?.id && item.active,
         );
         if (!membership || membership.role !== "school_admin") {
           setAccess("denied");
@@ -83,12 +86,8 @@ export function AdminShell({
   useEffect(() => {
     if (!drawerOpen) return;
     const previouslyFocused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const drawer = document.querySelector<HTMLElement>(
-      "[data-admin-mobile-sidebar]",
-    );
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const drawer = document.querySelector<HTMLElement>("[data-admin-mobile-sidebar]");
     const getFocusable = () =>
       drawer
         ? Array.from(
@@ -150,9 +149,7 @@ export function AdminShell({
             aria-hidden="true"
             className="h-2 w-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none"
           />
-          {access === "checking"
-            ? "Verifying your session"
-            : "Redirecting to sign in"}
+          {access === "checking" ? "Verifying your session" : "Redirecting to sign in"}
         </div>
       ) : null}
       <button
@@ -161,7 +158,7 @@ export function AdminShell({
         onClick={() => setDrawerOpen(true)}
         aria-label="Open navigation"
         aria-expanded={drawerOpen}
-        className="fixed left-4 top-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-[#EDEAE2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info lg:hidden"
+        className="fixed left-4 top-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm hover:bg-canvas focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info lg:hidden"
       >
         <Menu size={20} aria-hidden="true" />
       </button>

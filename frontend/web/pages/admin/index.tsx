@@ -6,6 +6,7 @@ import { PageHeader } from "../../components/admin/PageHeader";
 import { FeedbackState } from "../../components/ui/FeedbackState";
 import { Button } from "../../components/ui/Button";
 import { getWebApi } from "../../lib/api";
+import { isDevPreviewEnabled } from "../../lib/dev-preview";
 
 interface OverviewData {
   schoolName: string;
@@ -46,6 +47,13 @@ export default function AdminOverview() {
     setLoading(true);
     setError("");
     try {
+      if (isDevPreviewEnabled) {
+        setError(
+          "Demo preview bypasses sign-in. Operational totals will appear when the school data service is connected.",
+        );
+        return;
+      }
+
       const api = getWebApi();
       const session = await api.auth.getSession();
       if (!session.ok || !session.data?.activeSchool) {
@@ -53,9 +61,7 @@ export default function AdminOverview() {
         return;
       }
       const membership = session.data.memberships.find(
-        (item) =>
-          item.schoolId === session.data?.activeSchool?.id &&
-          item.active,
+        (item) => item.schoolId === session.data?.activeSchool?.id && item.active,
       );
       if (membership?.role !== "school_admin") {
         setError("This dashboard is available to school administrators only.");
@@ -111,7 +117,9 @@ export default function AdminOverview() {
         invoices: invoices.data.totalItems,
       });
     } catch {
-      setError("School information could not be loaded. Check your connection and try again.");
+      setError(
+        "School information could not be loaded. Check your connection and try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -160,7 +168,7 @@ export default function AdminOverview() {
             {error ? (
               <div
                 role="status"
-                className="mb-5 rounded-xl border border-warning bg-[#FFF8E8] p-4 text-sm text-ink"
+                className="mb-5 rounded-xl border border-warning bg-orange-50 p-4 text-sm text-ink"
               >
                 {error}
               </div>

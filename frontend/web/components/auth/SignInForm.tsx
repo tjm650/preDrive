@@ -132,7 +132,7 @@ export function SignInForm({
             name="keepSignedIn"
             checked={keepSignedIn}
             onChange={(event) => setKeepSignedIn(event.target.checked)}
-            className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-line accent-[#F5B301] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563A8]"
+            className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-line accent-brand-orange focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
           />
           <span className="grid gap-1">
             <span className="text-sm font-semibold text-ink">{copy.keepMeSignedIn}</span>
@@ -148,7 +148,7 @@ export function SignInForm({
       {message ? (
         <p
           role="alert"
-          className="rounded-lg border border-warning bg-[#FFF8E8] p-3 text-sm leading-5 text-ink"
+          className="rounded-lg border border-warning bg-orange-50 p-3 text-sm leading-5 text-ink"
         >
           {message}
         </p>
@@ -156,7 +156,7 @@ export function SignInForm({
       {serviceUnavailable ? (
         <p
           role="status"
-          className="rounded-lg border border-warning bg-[#FFF8E8] p-3 text-sm leading-5 text-ink"
+          className="rounded-lg border border-warning bg-orange-50 p-3 text-sm leading-5 text-ink"
         >
           {copy.authenticationUnavailable}
         </p>

@@ -1,5 +1,12 @@
 # B6 Supabase Adapter Implementation Map
 
+> **Historical snapshot:** this map predates the current 38-method
+> `PreDriveApi` and contains obsolete contract/status details. Use
+> [BACKEND-INTEGRATION-ARCHITECTURE.md](./BACKEND-INTEGRATION-ARCHITECTURE.md)
+> and [API-CONTRACT.md](./API-CONTRACT.md) for current frontend operations and
+> integration decisions. The migration files remain the repository schema
+> source; verify live database state independently.
+
 **Status:** B6 source adapters and both platform client bootstraps implemented; production web deployment is READY and workspace TypeScript checks pass. Authenticated end-to-end verification and secure read access for several RLS-protected domains remain release gates.
 **Source of truth:** `BRIEF.md`, `frontend/shared/lib/api/contract.ts`, shared domain types, and the live development database schema inspected read-only on 25 November 2026.
 

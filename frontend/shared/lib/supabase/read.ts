@@ -31,7 +31,9 @@ export interface ReadPageOptions {
   table: string;
   columns: string;
   orderBy: string;
+  schoolId: string;
   ascending?: boolean;
+  filters?: readonly { column: string; value: string }[];
 }
 
 function validatePageRequest(request: PageRequest): string | null {
@@ -52,8 +54,8 @@ function validatePageRequest(request: PageRequest): string | null {
  * Execute an RLS-scoped, exact-count page query.
  *
  * The caller supplies only the table projection and deterministic ordering.
- * School identity is deliberately not accepted here: the authenticated JWT
- * and database RLS policies define which rows are visible.
+ * The active school is supplied by the authenticated runtime and is also
+ * enforced by database RLS policies.
  */
 export async function selectPage<T>(
   client: SupabaseReadClient,
@@ -76,9 +78,13 @@ export async function selectPage<T>(
   const to = from + request.pageSize - 1;
 
   try {
-    const { data, error, count } = await client
-      .from(options.table)
-      .select(options.columns, { count: "exact" })
+    let query = client.from(options.table).select(options.columns, { count: "exact" });
+    for (const filter of options.filters ?? []) {
+      query = query.eq(filter.column, filter.value);
+    }
+
+    const { data, error, count } = await query
+      .eq("school_id", options.schoolId)
       .order(options.orderBy, { ascending: options.ascending ?? true })
       .order("id", { ascending: true })
       .range(from, to);
@@ -127,6 +133,7 @@ export async function selectOne<T>(
   table: string,
   columns: string,
   id: string,
+  options?: { schoolId?: string },
 ): Promise<ApiResult<T>> {
   if (!id.trim()) {
     return {
@@ -140,8 +147,11 @@ export async function selectOne<T>(
   }
 
   try {
-    const query = client.from(table).select(columns) as SupabaseReadQuery<unknown[]>;
-    const { data, error } = await query.eq("id", id).maybeSingle<Record<string, unknown>>();
+    let query = client.from(table).select(columns) as SupabaseReadQuery<unknown[]>;
+    if (options?.schoolId) query = query.eq("school_id", options.schoolId);
+    const { data, error } = await query
+      .eq("id", id)
+      .maybeSingle<Record<string, unknown>>();
     if (error) return { ok: false, error: toSupabaseApiError(error) };
     if (data === null) {
       return {

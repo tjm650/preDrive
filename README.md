@@ -1,6 +1,6 @@
 # preDrive
 
-The frontend implementation phase is complete at source level. The Supabase backend is now being implemented in staged, security-first phases. The application is not production-operational until the remaining data modules, authenticated adapters, end-to-end tests and release checks are complete.
+preDrive contains a Next.js web app, a React Native/Expo mobile app and shared frontend contracts. Both clients use the authenticated Supabase adapter where a secure database contract is available. The project is still in development: some operations deliberately return an unavailable state until their secure backend reads or writes are implemented, and production readiness requires live integration, end-to-end tests and release checks.
 
 ## Existing infrastructure retained
 
@@ -43,11 +43,11 @@ Mobile route files in `app/` should only define Expo Router navigation/layout bo
 
 Configure these variables for the Expo app in the relevant local environment file or in the Expo/EAS environment used by the build profile. Expo inlines variables prefixed with `EXPO_PUBLIC_` into the application bundle. **Treat every `EXPO_PUBLIC_*` value as public: never put passwords, service-role keys, payment secrets or other confidential values in them.**
 
-| Variable | Required when | Purpose | Example / format |
-| --- | --- | --- | --- |
-| `EXPO_PUBLIC_APP_ENV` | All Expo builds | Selects the application environment. Use a separate value for each deployment. | `development`, `staging` or `production` |
-| `EXPO_PUBLIC_SUPABASE_URL` | When the Supabase client is wired into the mobile app | Supabase project URL used by the mobile app. | `https://<project-ref>.supabase.co` |
-| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | When the Supabase client is wired into the mobile app | Supabase publishable client key. | `sb_publishable_<your-public-key>` |
+| Variable                               | Required when                                         | Purpose                                                                        | Example / format                         |
+| -------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------- |
+| `EXPO_PUBLIC_APP_ENV`                  | All Expo builds                                       | Selects the application environment. Use a separate value for each deployment. | `development`, `staging` or `production` |
+| `EXPO_PUBLIC_SUPABASE_URL`             | When connecting the mobile app to a Supabase environment | Supabase project URL used by the mobile app.                                   | `https://<project-ref>.supabase.co`      |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | When connecting the mobile app to a Supabase environment | Supabase publishable client key.                                               | `sb_publishable_<your-public-key>`       |
 
 ### Local Expo setup
 
@@ -55,11 +55,19 @@ Create `frontend/mobile/.env` for local development (do not commit it):
 
 ```dotenv
 EXPO_PUBLIC_APP_ENV=development
+EXPO_PUBLIC_DEV_TOOLS=true
 EXPO_PUBLIC_SUPABASE_URL=
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-The Supabase entries remain blank until the mobile client adapter is implemented and the correct environment-specific values are supplied. Never invent values or use a service-role key to fill them.
+Keep the Supabase entries blank until you are ready to connect the app to the correct environment. The mobile Supabase client and shared authenticated adapter are implemented; valid public configuration, deployed schema, RLS policies and supported RPCs are all required for live features. Never invent values or use a service-role key to fill them.
+
+In development, `EXPO_PUBLIC_DEV_TOOLS=true` opens the mobile role workspaces without
+sign-in. The web app uses `NEXT_PUBLIC_DEV_TOOLS=true` (copy
+`frontend/web/.env.example` to `frontend/web/.env.local`) for the same preview access.
+Set either variable to `false` to restore its authentication gates locally. Preview
+access is disabled in production builds; Supabase Auth and Row Level Security remain
+unchanged.
 
 For EAS, create matching variables in the Expo project's EAS environment settings and assign the correct environment to each build profile. Use distinct Supabase projects/credentials for development, staging and production when those environments are provisioned. Keep the publishable key scoped to the matching project.
 
@@ -71,7 +79,7 @@ For EAS, create matching variables in the Expo project's EAS environment setting
 - Server-only secrets belong in the Supabase Edge Function secrets or the relevant trusted server environment, not in the mobile app.
 - Do not add a maps API key, push-notification secret, analytics DSN or other integration variable until that provider and its configuration have been selected and implemented.
 
-**Current implementation status:** The first Supabase identity and school-tenancy database migrations are applied. The Expo application does not yet read these variables or create a Supabase client; setting them does not activate authentication, data access, payments, maps or notifications.
+**Current implementation status:** The Expo app reads these public configuration values and initializes Supabase Auth when they are present. Setting them alone does not deploy database changes, enable missing read/write contracts, configure payment providers, or activate production maps and push notifications.
 
 ## Development
 
@@ -80,14 +88,29 @@ For EAS, create matching variables in the Expo project's EAS environment setting
 - Web app: Next.js Pages Router (the implementation decision for this project)
 - Shared contracts, domain types and design tokens: `frontend/shared`
 
-Install dependencies from the repository root with `pnpm install`. Start the mobile app with `pnpm --filter @predrive/mobile start`.
+The shared workspace dependencies and CLI tools live in `frontend/node_modules`; application builds do not use a dependency directory at the repository root. Install from the repository root with `pnpm install --frozen-lockfile`. Start the mobile app with `pnpm --filter @predrive/mobile start`.
+
+### Frontend integration status
+
+- The backend implementation blueprint is in
+  [docs/BACKEND-INTEGRATION-ARCHITECTURE.md](./docs/BACKEND-INTEGRATION-ARCHITECTURE.md),
+  with the current shared operation inventory in
+  [docs/API-CONTRACT.md](./docs/API-CONTRACT.md).
+- The website provides school-admin overview, children, fleet, staff, safety, finance, journey, report and settings screens.
+- The Expo app provides guardian, driver, supervisor and teacher workspaces. Guardian child and journey screens and guardian fee/payment request flows use the shared authenticated API. Supervisors can load a school-scoped trip manifest and use the existing boarding, absence and verified-handover RPCs.
+- Drivers can explicitly enable foreground-only location sharing while their assigned trip is active. The app requests permission only after that action and pauses sharing when the app leaves the foreground; background location is not requested.
+- The shared adapter is fail-closed: it does not bypass RLS or fabricate success for operations without a verified backend contract.
+- Backend work is still required for authenticated invoice, incident and alert reads; teacher class assignment/attendance; staff invitations and fleet create/update actions. Guardian access to historical journeys is also controlled by the deployed RLS policy.
+- Configure real environment values and validate each role against the connected Supabase project before treating any screen as production-ready. No live project was changed as part of frontend work.
 
 ## Product and engineering rules
 
 ## Product (REVISED: REAL-WORLD USE)
+
 "preDrive" is a production mobile app and school dashboard for creches and preschools in Zimbabwe. It tracks every school bus trip live with real GPS and keeps a verified record of every child handover. Schools register, set up their routes, staff and children, and use it daily. The only demo content is database records for one separate demo school (is_demo = true), used for sales presentations.
 
 ## Engineering rules (REVISED)
+
 - TypeScript strict, ESLint, Prettier, pnpm. Environments: development, staging, production, each with its own Supabase project.
 - Supabase is the runtime data source. MockAdapter exists only for automated tests and never ships in a production build.
 - No demo accounts, demo controls or simulators in production. A dev-only simulator behind a DEV_TOOLS build flag is allowed.
