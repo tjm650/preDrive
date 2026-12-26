@@ -8,6 +8,33 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@predrive/shared": [
+        "../shared/index.ts"
+      ],
+      "@predrive/shared/types": [
+        "../shared/types/index.ts"
+      ],
+      "@predrive/shared/tokens": [
+        "../shared/tokens/index.ts"
+      ],
+      "@predrive/shared/i18n": [
+        "../shared/i18n/index.ts"
+      ],
+      "@predrive/shared/api": [
+        "../shared/lib/api/index.ts"
+      ],
+      "@predrive/shared/offline": [
+        "../shared/lib/offline/index.ts"
+      ],
+      "@predrive/shared/auth/permissions": [
+        "../shared/lib/auth/permissions.ts"
+      ],
+      "@predrive/shared/supabase": [
+        "../shared/lib/supabase/index.ts"
+      ],
+      "@predrive/shared/*": [
+        "../shared/*"
       ]
     },
     "plugins": [
