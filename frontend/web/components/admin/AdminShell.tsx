@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/router";
 import { Menu } from "lucide-react";
+import type { SchoolMembership } from "@predrive/shared";
 import { AdminSidebar } from "./AdminSidebar";
 import { getWebApi } from "../../lib/api";
 import { isDevPreviewEnabled } from "../../lib/dev-preview";
@@ -57,7 +58,8 @@ export function AdminShell({
         }
 
         const membership = result.data.memberships.find(
-          (item) => item.schoolId === result.data?.activeSchool?.id && item.active,
+          (item: SchoolMembership) =>
+            item.schoolId === result.data?.activeSchool?.id && item.active,
         );
         if (!membership || membership.role !== "school_admin") {
           setAccess("denied");
