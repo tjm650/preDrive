@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/router";
 import { Menu } from "lucide-react";
-import type { SchoolMembership } from "@predrive/shared/types";
+import type { SchoolMembership } from "../../../shared/types/identity";
 import { AdminSidebar } from "./AdminSidebar";
 import { getWebApi } from "../../lib/api";
 import { isDevPreviewEnabled } from "../../lib/dev-preview";
